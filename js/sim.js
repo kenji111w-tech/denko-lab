@@ -122,9 +122,10 @@ export function check(parts, wires, goal, rules) {
   return { ok: problems.length === 0, problems };
 }
 
-function evalExpr(expr, s) {
+// 式は 's1'、's1&&s2'、's1||s2'、'1' だけ（安全のため eval は使わない）
+export function evalExpr(expr, s) {
   if (expr === '1') return true;
-  return !!Function('s', 'return ' + expr.replace(/[a-zA-Z_]\w*/g, m => `s[${JSON.stringify(m)}]`))(s);
+  return expr.split('||').some(term => term.split('&&').every(id => !!s[id.trim()]));
 }
 
 // ショートしている道すじの線（線だけで＋から−へ行く道）
