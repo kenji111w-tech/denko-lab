@@ -1,5 +1,6 @@
 // 体験ページ（見てさわる）と、ことば（用語集）
-import { staticGroups } from './sim.js';
+import { staticGroups, check } from './sim.js';
+import { box3Solution } from './gen.js';
 const fx = (a, b, color) => ({ id: 'f' + a + b, a, b, color, fixed: true });
 const mv = (a, b, color) => ({ id: 'm' + a + b, a, b, color });
 
@@ -78,6 +79,39 @@ LESSONS[4] = [
   { text: 'まとめ（単線図から配線する手順）\n① 白：電源→ボックス→電灯・コンセントのW\n② 黒：電源→ボックス→スイッチ・コンセント\n③ 帰り線：スイッチ→ボックス→電灯\n・どの線もボックスを通し、箱の中でつなぐ', summary: true }
 ];
 
+
+// ---------- 第5章 3路スイッチ ----------
+const STAIR = () => [{ id: 'A', type: 'ac', x: 95, y: 60 }, { id: 'R1', type: 'lamp', x: 265, y: 50, name: '階段の電灯' },
+  { id: 's1', type: 'sw3', x: 95, y: 230, name: '1階の3路' }, { id: 's2', type: 'sw3', x: 265, y: 230, name: '2階の3路', flip: true }];
+const BOX5 = () => [{ id: 'A', type: 'ac', x: 70, y: 60 }, { id: 'J', type: 'jb', x: 180, y: 205, name: 'ボックス' }, { id: 'R1', type: 'lamp', x: 290, y: 60, name: '階段の電灯', mark: 'イ' },
+  { id: 's1', type: 'sw3', x: 70, y: 350, name: '1階の3路' }, { id: 's2', type: 'sw3', x: 290, y: 350, name: '2階の3路', flip: true }];
+// 2つのスイッチを、それぞれ1回以上切りかえたか
+const flipped = (st) => {
+  const cur = Object.fromEntries(st.parts.filter(p => p.type === 'sw3').map(p => [p.id, p.on]));
+  st._t = st._t || {};
+  const prev = st._prev || { s1: false, s2: false };
+  Object.keys(cur).forEach(k => { if (cur[k] !== prev[k]) st._t[k] = true; });
+  st._prev = cur;
+  return st._t.s1 && st._t.s2;
+};
+LESSONS[5] = [
+  { text: '【3路スイッチ】には「0」「1」「3」の3つの端子があります。レバーで、0が【1か3のどちらか】につながります（「切」がありません）。スイッチをタップして、切りかえてみよう。',
+    parts: [{ id: 'A', type: 'ac', x: 95, y: 60 }, { id: 's1', type: 'sw3', x: 95, y: 215, name: '3路スイッチ' },
+      { id: 'RA', type: 'lamp', x: 265, y: 160, name: '1の先の電灯' }, { id: 'RB', type: 'lamp', x: 265, y: 320, name: '3の先の電灯' }],
+    wires: [fx('A.L', 's1.c', 'k'), fx('s1.t1', 'RA.C', 'r'), fx('s1.t3', 'RB.C', 'r'), fx('A.N', 'RA.W', 'w'), fx('A.N', 'RB.W', 'w')], showLive: true, noEdit: true,
+    goal: (r) => r.lit.RB, done: '0−3にすると3の先の電灯へ、0−1にもどすと1の先の電灯へ。3路スイッチは、電気の【行き先を切りかえる】スイッチです。' },
+  { text: '階段の電灯は、1階でも2階でも点けたり消したりできます。3路スイッチを2つ使います。1階と2階のスイッチを、どちらも何回か切りかえてみよう。',
+    parts: STAIR(), wires: [fx('A.L', 's1.c', 'k'), fx('s1.t1', 's2.t1', 'r'), fx('s1.t3', 's2.t3', 'r'), fx('s2.c', 'R1.C', 'r'), fx('A.N', 'R1.W', 'w')], showLive: true, noEdit: true,
+    goal: (r, st) => flipped(st), done: 'どちらのスイッチを切りかえても、点く・消えるが入れかわります。2つのスイッチの向きが「そろう」と道がつながって点き、「ずれる」と道が切れて消えます。' },
+  { text: '2つの3路スイッチの「1と1」「3と3」をつなぐ線を【渡り線】といいます。赤を選んで、渡り線を2本引こう。引けたら、スイッチを切りかえて確かめよう。',
+    parts: STAIR(), wires: [fx('A.L', 's1.c', 'k'), fx('s2.c', 'R1.C', 'r'), fx('A.N', 'R1.W', 'w')], showLive: true, colors: true, startColor: 'r',
+    goal: (r, st) => check(st.parts, st.wires, { R1: 'x:s1,s2' }, false).ok,
+    done: 'つながった！ 電源の黒→1階の3路の0→渡り線→2階の3路の0→電灯。1と3を入れかえてつないでも働きます（点く向きが逆になるだけ）。' },
+  { text: '本物の家では、これもボックスを通します。上の単線図で「●3」が3路スイッチ。順番は ①白 ②黒 ③渡り線 ④帰り線。スイッチを切りかえて、電気の通り道（光の粒）を見よう。',
+    parts: BOX5(), tansen: true, showLive: true, wires: box3Solution(BOX5(), 's1', 's2').map((w, i) => Object.assign(w, { id: 'f5_' + i, fixed: true })) },
+  { text: 'まとめ（3路スイッチ）\n・端子は0・1・3。レバーで0が1か3につながる\n・2つの3路の1と1、3と3を【渡り線】でつなぐ\n・電源の黒→3路の0。もう1つの3路の0→電灯（帰り線）。電灯のWには白\n・どちらを切りかえても、点く・消えるが入れかわる\n・3か所以上で切りかえるときは、間に【4路スイッチ】を入れる\n・試験では渡り線の色は決まっていません。このアプリでは、白はもどる側だけに使います', summary: true }
+];
+
 export const WORDS = [
   ['輪（回路）', '電気が電源から出て、器具を通り、電源にもどってくる1周の道。輪になっているときだけ電気が流れる。'],
   ['端子', '電線をつなぐための金具。このアプリでは丸い点。'],
@@ -94,5 +128,8 @@ export const WORDS = [
   ['ジョイントボックス', '電線どうしをつなぐための箱。つないだ所を守る。器具から出た線はここに集まる。'],
   ['単線図', '何本かの電線を、1本の線にまとめて書いた図面。どこに何があるかがわかる。'],
   ['複線図', '本物の電線を1本ずつ書いた図。単線図から、白・黒・帰り線の順に描く。'],
+  ['3路スイッチ', '端子が0・1・3の3つあるスイッチ。レバーで0が1か3につながる。2つ使うと、階段の上と下のように2か所から同じ電灯を点けたり消したりできる。'],
+  ['渡り線', '2つの3路スイッチの「1と1」「3と3」をつなぐ線。'],
+  ['4路スイッチ', '3路スイッチ2つの間に入れて、3か所以上から点けたり消したりできるようにするスイッチ。端子は1・2・3・4。'],
   ['ブレーカー', 'ショートなどで大きな電気が流れたとき、自動で電気を止める装置。']
 ];

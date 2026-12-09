@@ -6,9 +6,9 @@ for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0
   const p = C.gens[name]();
   const terms = p.parts.flatMap(q => PARTS[q.type].terms.map(t => tid(q.id, t)));
   const wires = [];
-  const m = 1 + (Math.random() * 7 | 0);
+  const m = 1 + (Math.random() * (C.no === 5 ? 9 : 7) | 0);
   for (let i = 0; i < m; i++) { const a = terms[Math.random() * terms.length | 0], b = terms[Math.random() * terms.length | 0]; wires.push({ id: 'x' + i, a, b, color: ['k', 'w', 'r'][i % 3] }); }
-  const sw = {}; p.parts.forEach(q => { if (q.type === 'switch') sw[q.id] = Math.random() < 0.5; });
+  const sw = {}; p.parts.forEach(q => { if (PARTS[q.type].sw) sw[q.id] = Math.random() < 0.5; });
   n++;
   try {
     const r = solve(p.parts, wires, sw);
@@ -20,7 +20,14 @@ for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0
     wires.forEach(w => { const I = r.wireI[w.id]; if (w.a === tp) out += I; if (w.b === tp) out -= I; if (w.b === tn) inn += I; if (w.a === tn) inn -= I; });
     if (!r.short && Math.abs(out - inn) > 1e-6) throw new Error('KCL ' + out + ' ' + inn);
     // 器具に電流があるなら、その両端の電位がちがう
-    check(p.parts, wires, p.goal, p.rules);
+    check(p.parts, wires, p.goal, p.rules, { box: p.box });
+    // 3路：check の「切りかえ」判定と、4通りを直接調べた結果が同じ
+    if (C.no === 5) {
+      const L = (a, b) => solve(p.parts, wires, { s1: a, s2: b }), cs = [[false, false], [false, true], [true, false], [true, true]];
+      const anyShort = cs.some(([a, b]) => L(a, b).short), lit = (a, b) => !!L(a, b).lit.R1;
+      const tog = !anyShort && cs.some(([a, b]) => lit(a, b)) && cs.every(([a, b]) => lit(a, b) !== lit(!a, b) && lit(a, b) !== lit(a, !b));
+      if (tog !== check(p.parts, wires, { R1: 'x:s1,s2' }, false).ok) throw new Error('toggle mismatch');
+    }
   } catch (e) { bad++; if (bad < 5) console.log('NG', e.message, JSON.stringify(wires)); }
 }
 console.log(n, 'random wirings,', bad, 'bad'); process.exit(bad ? 1 : 0);

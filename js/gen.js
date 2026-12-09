@@ -1,3 +1,4 @@
+import { solve, check } from './sim.js';
 // 練習問題を作る（配置は毎回変わる）。各問題には、正しい配線の例（solution）がついている。
 export const SLOTS = [[100, 60], [262, 60], [100, 185], [262, 185], [100, 310], [262, 310], [100, 435], [262, 435]];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -16,7 +17,7 @@ function place(parts) {
   rest.forEach((p, i) => { [p.x, p.y] = SLOTS[others[i]]; });
   return parts;
 }
-const mk = (o) => Object.assign({ wires: [], rules: false, colors: false, kind: 'build' }, o);
+const mk = (o) => Object.assign({ wires: [], rules: false, colors: false, kind: 'build', goal: {} }, o);
 
 // ---------- 第1章 電気の輪 ----------
 const ch1 = {
@@ -205,11 +206,134 @@ const ch4 = {
   }
 };
 
+
+// ---------- 第5章 3路スイッチ（階段の上と下で） ----------
+const S3 = () => [{ id: 's1', type: 'sw3', name: '1階の3路', mark: '3' }, { id: 's2', type: 'sw3', name: '2階の3路', mark: '3' }];
+const LAMP3 = () => ({ id: 'R1', type: 'lamp', name: '階段の電灯', mark: 'イ' });
+// 3路スイッチ2つは下の段に向かい合わせて置く（右側は左右反対）。渡り線がまっすぐになって見やすい
+function face(sws, xl, xr, y) {
+  shuffle(sws).forEach((p, i) => { p.x = i ? xr : xl; p.y = y; p.flip = !!i; });
+}
+function place3(parts) {
+  const ac = parts.find(p => p.type === 'ac'), sws = parts.filter(p => p.type === 'sw3'), rest = parts.filter(p => p !== ac && !sws.includes(p));
+  const top = Math.random() < 0.5 ? 0 : 1;
+  [ac.x, ac.y] = SLOTS[top];
+  rest.forEach(p => { [p.x, p.y] = SLOTS[1 - top]; });
+  face(sws, 95, 265, 215);
+  return parts;
+}
+function placeBox3(parts) {
+  const ac = parts.find(p => p.type === 'ac'), jb = parts.find(p => p.type === 'jb');
+  const sws = parts.filter(p => p.type === 'sw3'), rest = parts.filter(p => p !== ac && p !== jb && !sws.includes(p));
+  const top = Math.random() < 0.5 ? 0 : 1;
+  [ac.x, ac.y] = BOX_SLOTS[top]; [jb.x, jb.y] = [180, 205];
+  face(sws, 70, 290, 350);
+  const free = [1 - top, ...shuffle([2, 3])];
+  rest.forEach((p, i) => { [p.x, p.y] = BOX_SLOTS[free[i]]; });
+  return parts;
+}
+// 電源（黒）が来る3路を pw、電灯へ行く3路を ld とする
+function sol3(pw, ld, cross) {
+  const t = cross ? ['t3', 't1'] : ['t1', 't3'];
+  return [W('A.L', pw + '.c', 'k'), W(pw + '.t1', ld + '.' + t[0], 'r'), W(pw + '.t3', ld + '.' + t[1], 'r'), W(ld + '.c', 'R1.C', 'r'), W('A.N', 'R1.W', 'w')];
+}
+const hints3 = ['3路スイッチの「0」には、電源の黒か、電灯へ行く帰り線をつなぎます。「1」と「3」は、スイッチどうしをつなぐ渡り線です。',
+  '電源の黒→片方の3路の0。その3路の1と、もう片方の3路の1、3と3を渡り線でつなぐ。もう片方の3路の0→電灯の中心側。電灯のWには電源の白。'];
+// ボックスのどの点でつなぐかは、線が短くなるように選ぶ（白・黒・渡り線2本・帰り線の5か所）
+const JB = { j1: [-28, -20], j2: [0, -20], j3: [28, -20], j4: [-28, 20], j5: [0, 20], j6: [28, 20] };
+const T3 = { ac: { L: [-26, 40], N: [26, 40] }, lamp: { W: [-18, 42], C: [18, 42] }, outlet: { W: [-18, 40], L: [18, 40] }, sw3: { c: [-50, 4], t1: [50, -14], t3: [50, 22] } };
+export function box3Solution(parts, pw, ld) {
+  const P = id => parts.find(p => p.id === id);
+  const pos = t => { const [id, k] = t.split('.'), p = P(id), d = T3[p.type][k]; return [p.x + (p.flip ? -d[0] : d[0]), p.y + d[1]]; };
+  const devs = parts.filter(p => p.type === 'lamp' || p.type === 'outlet'), outs = parts.filter(p => p.type === 'outlet');
+  const groups = [
+    { c: 'w', ts: ['A.N', ...devs.map(p => p.id + '.W')] },
+    { c: 'k', ts: ['A.L', pw + '.c', ...outs.map(p => p.id + '.L')] },
+    { c: 'r', ts: [pw + '.t1', ld + '.t1'] },
+    { c: 'r', ts: [pw + '.t3', ld + '.t3'] },
+    { c: 'r', ts: [ld + '.c', 'R1.C'] }];
+  const J = P('J'), keys = Object.keys(JB);
+  const cost = (g, k) => g.ts.reduce((a, t) => { const [x, y] = pos(t); return a + Math.hypot(x - J.x - JB[k][0], y - J.y - JB[k][1]); }, 0);
+  let best = null;
+  const go = (i, used, sum, pick) => {
+    if (best && sum >= best.sum) return;
+    if (i === groups.length) { best = { sum, pick: pick.slice() }; return; }
+    keys.forEach(k => { if (!used.has(k)) { used.add(k); pick.push(k); go(i + 1, used, sum + cost(groups[i], k), pick); pick.pop(); used.delete(k); } });
+  };
+  go(0, new Set(), 0, []);
+  const out = [];
+  groups.forEach((g, i) => g.ts.forEach(t => out.push(W(t, 'J.' + best.pick[i], g.c))));
+  return out;
+}
+const box3Hints = ['どの線もボックス（点線の丸）を通します。順番は ① 白 ② 黒 ③ 渡り線 ④ 帰り線。',
+  '① 電源の白→ボックス→電灯のW。② 電源の黒→ボックス→1つめの3路の0。③ 1と1、3と3を、ボックスを通してつなぐ。④ 2つめの3路の0→ボックス→電灯の中心側。'];
+const ch5 = {
+  trav() {
+    const parts = place3([{ id: 'A', type: 'ac' }, LAMP3(), ...S3()]);
+    const [pw, ld] = shuffle(['s1', 's2']), all = sol3(pw, ld, false);
+    const fixed = [all[0], all[3], all[4]].map(w => Object.assign(w, { fixed: true }));
+    return mk({ title: '渡り線をつなごう', text: '1階でも2階でも、階段の電灯を点けたり消したりできるように、3路スイッチどうしを渡り線でつなごう（2本）。', parts, wires: fixed,
+      goal: { R1: 'x:s1,s2' }, rules: true, colors: true, solution: [all[1], all[2]],
+      hints: ['3路スイッチの「1」と「3」が、スイッチどうしをつなぐ所です。', '1階の3路の1と2階の3路の1、1階の3路の3と2階の3路の3を、赤（白以外）の線でつなぎます。'] });
+  },
+  full() {
+    const parts = place3([{ id: 'A', type: 'ac' }, LAMP3(), ...S3()]);
+    const [pw, ld] = shuffle(['s1', 's2']);
+    return mk({ title: '階段の電灯', text: '1階の3路と2階の3路の、どちらでも階段の電灯を点けたり消したりできるようにしよう。', parts,
+      goal: { R1: 'x:s1,s2' }, rules: true, colors: true, solution: sol3(pw, ld, false), hints: hints3 });
+  },
+  box() {
+    const parts = placeBox3([{ id: 'A', type: 'ac' }, { id: 'J', type: 'jb', name: 'ボックス' }, LAMP3(), ...S3()]);
+    return mk({ title: '単線図から 3路', text: '単線図のとおりに、ボックスを通して配線しよう。どちらの3路でも電灯を点けたり消したりできるように。', parts,
+      goal: { R1: 'x:s1,s2' }, rules: true, colors: true, box: true, tansen: true, solution: box3Solution(parts, 's1', 's2'), hints: box3Hints });
+  },
+  boxOut() {
+    const parts = placeBox3([{ id: 'A', type: 'ac' }, { id: 'J', type: 'jb', name: 'ボックス' }, LAMP3(), ...S3(), { id: 'O1', type: 'outlet', name: 'コンセント' }]);
+    return mk({ title: '単線図から 3路とコンセント', text: '3路スイッチで階段の電灯を。コンセントにはいつも電気を。', parts,
+      goal: { R1: 'x:s1,s2', O1: '1' }, rules: true, colors: true, box: true, tansen: true, solution: box3Solution(parts, 's1', 's2'), hints: box3Hints });
+  },
+  state() {
+    const parts = place3([{ id: 'A', type: 'ac' }, LAMP3(), ...S3()]);
+    parts.forEach(p => { if (p.type === 'sw3') p.on = Math.random() < 0.5; });
+    const cross = Math.random() < 0.4, wires = sol3('s1', 's2', cross).map(w => Object.assign(w, { fixed: true }));
+    const on = Object.fromEntries(parts.filter(p => p.type === 'sw3').map(p => [p.id, p.on]));
+    const lit = !!solve(parts, wires, on).lit.R1;
+    const a = on.s1 ? '3' : '1', b = on.s2 ? '3' : '1';
+    const mate = cross ? { 1: '3', 3: '1' }[a] : a;
+    return mk({ kind: 'quiz', hide: true, title: '今、電灯は？', text: '3路スイッチのバッジ（0−1 か 0−3）と、渡り線のつながりを見て答えよう。', parts, wires, rules: true, colors: true,
+      choices: ['点いている', '消えている'], answer: lit ? 0 : 1,
+      explain: `1階の3路は0と${a}がつながっています。${a}から渡り線をたどると、2階の3路の${mate}へ。2階の3路は0と${b}がつながっているので、` + (lit ? '道がつながって点いています。' : `${mate}で行き止まり。点いていません。`) + 'どちらかのスイッチを切りかえると、点く・消えるが入れかわります。' });
+  },
+  works() {
+    const parts = place3([{ id: 'A', type: 'ac' }, LAMP3(), ...S3()]);
+    const v = pick(['ok', 'cross', 'zero', 'same']);
+    const ws = { ok: sol3('s1', 's2', false), cross: sol3('s1', 's2', true),
+      zero: [W('A.L', 's1.t1', 'k'), W('s1.c', 's2.t1', 'r'), W('s1.t3', 's2.t3', 'r'), W('s2.c', 'R1.C', 'r'), W('A.N', 'R1.W', 'w')],
+      same: [W('A.L', 's1.c', 'k'), W('s1.t1', 's2.t1', 'r'), W('s1.t3', 's2.t1', 'r'), W('s2.c', 'R1.C', 'r'), W('A.N', 'R1.W', 'w')] }[v];
+    ws.forEach(w => w.fixed = true);
+    const ok = check(parts, ws, { R1: 'x:s1,s2' }, false).ok;
+    const ex = { ok: '1と1、3と3が渡り線でつながっているので、どちらのスイッチを切りかえても、点く・消えるが入れかわります。',
+      cross: '1と3を入れかえてつないでいますが、それでも働きます。渡り線は2本とも「スイッチどうし」をつないでいるので、点く向きが逆になるだけです。',
+      zero: '電源の黒が「0」ではなく「1」に来ています。0は電源か電灯への線をつなぐ所。これでは1階の3路を「0−3」にすると、2階の3路をどちらに倒しても点きません。',
+      same: '渡り線が2本とも2階の3路の「1」に集まっています。2階の3路を「0−3」にすると、どちらからも電気が来ません。1と1、3と3に分けてつなぎます。' }[v];
+    return mk({ kind: 'quiz', hide: true, title: 'この配線は働く？', text: 'この配線で、1階でも2階でも、電灯を点けたり消したりできるかな。', parts, wires: ws, rules: true, colors: true,
+      choices: ['できる', 'できない'], answer: ok ? 0 : 1, explain: ex });
+  },
+  terms() {
+    const v = Math.random() < 0.5 ? 0 : 1;
+    return mk({ kind: 'quiz', title: '3路スイッチの端子', text: v ? '3路スイッチの「1」と「3」の端子には、何をつなぐ？' : '3路スイッチの「0」の端子には、何をつなぐ？',
+      parts: place3([{ id: 'A', type: 'ac' }, LAMP3(), ...S3()]), wires: [], colors: true,
+      choices: ['電源からの黒、または電灯への帰り線', 'もう1つの3路スイッチへの渡り線', '電源からの白'], answer: v,
+      explain: '「0」は、レバーで1か3に切りかわる、まん中の端子。電源の黒か、電灯へ行く帰り線をつなぎます。「1」と「3」は、3路スイッチどうしをつなぐ渡り線の端子です。白（もどる側）は電灯のWへ行くので、3路スイッチにはつなぎません。', goal: {} });
+  }
+};
+
 export const CHAPTERS = [
   { no: 1, title: '電気の輪', sub: '電池と豆電球', gens: ch1, practice: ['build1', 'build1b', 'build2', 'quiz', 'build1', 'quiz'], test: ['build1', 'build2', 'quiz', 'quiz', 'build1b'] },
   { no: 2, title: 'スイッチ', sub: '輪を切ったりつないだり', gens: ch2, practice: ['one', 'quiz', 'both', 'each', 'and', 'or', 'quiz'], test: ['one', 'both', 'each', 'quiz', 'or'] },
   { no: 3, title: '家の電気 100V', sub: '黒で行って白でもどる', gens: ch3, practice: ['outlet', 'lamp', 'quiz', 'room', 'two1', 'quiz', 'two2'], test: ['lamp', 'room', 'quiz', 'two2', 'quiz'] },
-  { no: 4, title: '部屋の配線', sub: '単線図を見て、ボックスでつなぐ', gens: ch4, practice: ['one', 'order', 'outlet', 'count', 'two1', 'two2', 'order', 'full', 'count'], test: ['outlet', 'order', 'two1', 'count', 'two2'] }
+  { no: 4, title: '部屋の配線', sub: '単線図を見て、ボックスでつなぐ', gens: ch4, practice: ['one', 'order', 'outlet', 'count', 'two1', 'two2', 'order', 'full', 'count'], test: ['outlet', 'order', 'two1', 'count', 'two2'] },
+  { no: 5, title: '3路スイッチ', sub: '階段の上と下で切りかえる', gens: ch5, practice: ['trav', 'terms', 'state', 'full', 'works', 'trav', 'state', 'box', 'works', 'full', 'boxOut'], test: ['trav', 'state', 'full', 'works', 'box'] }
 ];
 
 // 練習の次の問題（前と同じ配置が続かないように）

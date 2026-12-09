@@ -6,15 +6,22 @@ export const PARTS = {
   battery: { terms: ['p', 'n'], src: true, label: '乾電池' },
   bulb: { terms: ['a', 'b'], load: true, label: '豆電球' },
   switch: { terms: ['a', 'b'], sw: true, label: 'スイッチ' },
+  sw3: { terms: ['c', 't1', 't3'], sw: true, label: '3路スイッチ' },
   ac: { terms: ['L', 'N'], src: true, label: '家の電源 100V' },
   lamp: { terms: ['W', 'C'], load: true, label: '電灯' },
   outlet: { terms: ['W', 'L'], load: true, label: 'コンセント' },
-  jb: { terms: ['j1', 'j2', 'j3', 'j4'], label: 'ジョイントボックス' }
+  jb: { terms: ['j1', 'j2', 'j3', 'j4', 'j5', 'j6'], label: 'ジョイントボックス' }
 };
 const G_WIRE = 1000, G_LOAD = 1;
 const srcTerms = t => t === 'battery' ? ['p', 'n'] : ['L', 'N'];
 
 export const tid = (pid, t) => pid + '.' + t;
+// スイッチがつないでいる2つの端子（切っているときは null）
+// 3路スイッチ：「切」の向き（on=false）は 0–1、「入」の向き（on=true）は 0–3 がつながる
+export function swPair(p, on) {
+  if (p.type === 'sw3') return on ? ['c', 't3'] : ['c', 't1'];
+  return on ? ['a', 'b'] : null;
+}
 
 // parts: [{id,type,on}], wires: [{id,a,b,color,broken}]
 // 戻り値：{ short, V: {端子: 電位 or null}, I: {部品id: 電流}, wireI: {線id: 電流（a→b が正）}, lit: {部品id: true/false} }
@@ -28,7 +35,8 @@ export function solve(parts, wires, swState) {
   parts.forEach(p => {
     const d = PARTS[p.type];
     const on = swState ? !!swState[p.id] : !!p.on;
-    if (d.sw && on) edges.push([idx[tid(p.id, 'a')], idx[tid(p.id, 'b')], G_WIRE, 's', p.id]);
+    const pr = d.sw && swPair(p, on);
+    if (pr) edges.push([idx[tid(p.id, pr[0])], idx[tid(p.id, pr[1])], G_WIRE, 's', p.id]);
     if (d.load && !p.dead) edges.push([idx[tid(p.id, d.terms[0])], idx[tid(p.id, d.terms[1])], G_LOAD, 'l', p.id]);
   });
   const res = { short: false, V: {}, I: {}, wireI: {}, lit: {} };
@@ -111,11 +119,24 @@ export function check(parts, wires, goal, rules, opt = {}) {
       return { ok: false, problems };
     }
   }
-  // 目標どおりに点くか
-  for (const s of combos) {
-    const r = solve(parts, wires, s);
+  // 目標どおりに点くか（'x:s1,s2' は「s1 と s2 のどちらを切りかえても、点く・消えるが入れかわる」）
+  const lit = combos.map(s => solve(parts, wires, s).lit);
+  const key = s => Object.keys(s).map(k => s[k] ? 1 : 0).join('');
+  const at = Object.fromEntries(combos.map((s, i) => [key(s), i]));
+  for (let ci = 0; ci < combos.length; ci++) {
+    const s = combos[ci], r = lit[ci];
     for (const [pid, expr] of Object.entries(goal)) {
-      const want = evalExpr(expr, s), got = r.lit[pid];
+      if (expr.startsWith('x:')) {
+        const T = expr.slice(2).split(',');
+        // どの向きにしても点かないなら「点かない」と伝える
+        if (!lit.some(l => l[pid])) { problems.push({ kind: 'notlit', pid, sw: {}, bad: { wires: [], parts: [pid] } }); return { ok: false, problems }; }
+        for (const k of Object.keys(s)) {
+          const t = Object.assign({}, s, { [k]: !s[k] }), changed = lit[at[key(t)]][pid] !== r[pid];
+          if (changed !== T.includes(k)) { problems.push({ kind: changed ? 'notmine' : 'notoggle', pid, sw: s, swk: k, bad: { wires: [], parts: [pid] } }); return { ok: false, problems }; }
+        }
+        continue;
+      }
+      const want = evalExpr(expr, s), got = r[pid];
       if (want !== got) { problems.push({ kind: want ? 'notlit' : 'stilllit', pid, sw: s, bad: { wires: [], parts: [pid] } }); return { ok: false, problems }; }
     }
   }
@@ -132,6 +153,7 @@ export function check(parts, wires, goal, rules, opt = {}) {
 // 式は 's1'、's1&&s2'、's1||s2'、'1' だけ（安全のため eval は使わない）
 export function evalExpr(expr, s) {
   if (expr === '1') return true;
+  if (expr.startsWith('x:')) return expr.slice(2).split(',').reduce((v, id) => v !== !!s[id.trim()], false);
   return expr.split('||').some(term => term.split('&&').every(id => !!s[id.trim()]));
 }
 
@@ -142,7 +164,7 @@ export function shortPath(parts, wires, s) {
   const adj = {};
   const add = (x, y, id) => { (adj[x] = adj[x] || []).push([y, id]); (adj[y] = adj[y] || []).push([x, id]); };
   wires.forEach(w => { if (!w.broken) add(w.a, w.b, w.id); });
-  parts.forEach(p => { if (PARTS[p.type].sw && s[p.id]) add(tid(p.id, 'a'), tid(p.id, 'b'), null); });
+  parts.forEach(p => { const pr = PARTS[p.type].sw && swPair(p, !!s[p.id]); if (pr) add(tid(p.id, pr[0]), tid(p.id, pr[1]), null); });
   const prev = { [a]: null }, q = [a];
   while (q.length) { const u = q.shift(); if (u === b) break; (adj[u] || []).forEach(([v, id]) => { if (!(v in prev)) { prev[v] = [u, id]; q.push(v); } }); }
   const out = []; let u = b;
@@ -159,7 +181,7 @@ function ruleCheck(parts, wires, problems, goal) {
   // 1. スイッチを切っても電灯に電気が来ている（スイッチが白の側に入っている）
   parts.filter(p => p.type === 'lamp' && goal[p.id] && goal[p.id] !== '1').forEach(p => {
     if (f(tid(p.id, 'C')) === L || f(tid(p.id, 'W')) === L)
-      problems.push({ kind: 'swOnWhite', pid: p.id, bad: { wires: inG(L).map(w => w.id), parts: parts.filter(q => q.type === 'switch').map(q => q.id) } });
+      problems.push({ kind: 'swOnWhite', pid: p.id, bad: { wires: inG(L).map(w => w.id), parts: parts.filter(q => PARTS[q.type].sw).map(q => q.id) } });
   });
   // 2. 受金側（W）・コンセントのWには白の線（接地側）を直接
   parts.filter(p => p.type === 'lamp' || p.type === 'outlet').forEach(p => {

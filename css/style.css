@@ -109,6 +109,7 @@ main { padding:12px 14px; }
 .sw-pin { fill:#5d6b7a; } .sw-lever { stroke:#1d2430; stroke-width:5; stroke-linecap:round; }
 .sw-badge { fill:#e7ebf0; } .sw-badge.on { fill:var(--ok); }
 .sw-state { font-size:14px; text-anchor:middle; font-weight:700; fill:#4a5566; } .sw-state.on { fill:#fff; }
+.sw3-badge { fill:#fff1cf; stroke:#d9a640; stroke-width:1.5; } .sw-state.sw3-state { fill:#7a5200; font-size:13px; }
 .ac-body { fill:#1f3a5f; } .ac-txt { fill:#fff; font-size:15px; text-anchor:middle; font-weight:700; } .ac-sub { fill:#ffd84d; font-size:14px; text-anchor:middle; font-weight:700; }
 .out-body { fill:#fff; stroke:#5d6b7a; stroke-width:2; } .out-body.on { stroke:var(--ok); stroke-width:3; }
 .slot { fill:#1d2430; }
@@ -132,4 +133,4 @@ main { padding:12px 14px; }
 .tansen-svg { display:block; width:50%; margin:0 auto; }
 .ts-line { fill:none; stroke:#1d2430; stroke-width:4; } .ts-line.thin { stroke-width:2.5; }
 .ts-box { fill:#fff; stroke:#1d2430; stroke-width:3; } .ts-dot { fill:#1d2430; }
-.ts-t { font-size:22px; font-weight:700; fill:#1d2430; text-anchor:middle; }
+.ts-t { font-size:22px; font-weight:700; fill:#1d2430; text-anchor:middle; } .ts-t.small { font-size:19px; text-anchor:start; } .ts-t.small.mid { text-anchor:middle; }

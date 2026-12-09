@@ -1,13 +1,13 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
 import { CHAPTERS, nextProblem } from './gen.js';
-import { check } from './sim.js';
+import { check, PARTS } from './sim.js';
 import { createBoard } from './board.js';
 import { LESSONS, WORDS } from './content.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
-const FUTURE = [['3路スイッチ', '階段の上と下で切りかえる'], ['分電盤', '部屋ごとの回路をまとめる'], ['家一軒', '自分で配線して全部の電灯を点ける'], ['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
+const FUTURE = [['分電盤', '部屋ごとの回路をまとめる'], ['家一軒', '自分で配線して全部の電灯を点ける'], ['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
 
 let save = load();
 function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
@@ -93,11 +93,12 @@ function tansen(parts) {
   const svg = S('svg', { viewBox: `0 0 360 ${H}`, class: 'tansen-svg', role: 'img', 'aria-label': '単線図' });
   parts.forEach(p => { if (p !== jb) S('line', { x1: jb.x, y1: jb.y, x2: p.x, y2: p.y, class: 'ts-line' }, svg); });
   parts.forEach(p => {
-    const { x, y } = p, mark = (p.name || '').slice(-1);
+    const { x, y } = p, mark = p.mark || (p.name || '').slice(-1);
     if (p.type === 'ac') { S('rect', { x: x - 34, y: y - 18, width: 68, height: 36, rx: 6, class: 'ts-box' }, svg); S('text', { x, y: y + 6, class: 'ts-t' }, svg).textContent = '電源'; }
     if (p.type === 'jb') S('circle', { cx: x, cy: y, r: 9, class: 'ts-box' }, svg);
     if (p.type === 'lamp') { S('circle', { cx: x, cy: y, r: 16, class: 'ts-box' }, svg); S('path', { d: `M${x - 11} ${y - 11}L${x + 11} ${y + 11}M${x + 11} ${y - 11}L${x - 11} ${y + 11}`, class: 'ts-line thin' }, svg); S('text', { x: x + 30, y: y + 6, class: 'ts-t' }, svg).textContent = mark; }
     if (p.type === 'switch') { S('circle', { cx: x, cy: y, r: 8, class: 'ts-dot' }, svg); S('text', { x: x + 24, y: y + 6, class: 'ts-t' }, svg).textContent = mark; }
+    if (p.type === 'sw3') { S('circle', { cx: x, cy: y, r: 8, class: 'ts-dot' }, svg); S('text', { x: x + 12, y: y + 4, class: 'ts-t small' }, svg).textContent = '3'; S('text', { x, y: y + 32, class: 'ts-t small mid' }, svg).textContent = (p.name || '').slice(0, 2); }
     if (p.type === 'outlet') { S('circle', { cx: x, cy: y, r: 15, class: 'ts-box' }, svg); S('path', { d: `M${x - 5} ${y - 8}V${y + 8}M${x + 5} ${y - 8}V${y + 8}`, class: 'ts-line thin' }, svg); }
   });
   return h('figure', { cls: 'tansen' }, h('figcaption', {}, '単線図（お手本）'), svg);
@@ -116,7 +117,8 @@ function lesson(n, i) {
     const host = h('div', { cls: 'board-host' }); body.push(host);
     const prob = { parts: step.parts, wires: step.wires, colors: step.colors ?? n >= 3 };
     if (step.tansen) body.splice(body.indexOf(host), 0, tansen(step.parts));
-    bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive, editable: !!step.goal });
+    bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive, editable: !!step.goal && !step.noEdit });
+    if (step.startColor) bd.setColor(step.startColor);
     if (step.colors && step.goal) body.push(colorBar(bd));
     const wbar = wireBar(bd); body.push(wbar);
     if (step.goal) {
@@ -165,7 +167,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   if (prob.tansen) wrap.push(tansen(prob.parts));
   const host = h('div', { cls: 'board-host' }); wrap.push(host);
   const quiz = prob.kind === 'quiz';
-  const bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: n === 3, hideSim: quiz && prob.hide });
+  const bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: n === 3 || n === 5, hideSim: quiz && prob.hide });
   window.__cur = { prob, bd }; // 自動テスト用
   const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
   const nextBtn = h('button', { cls: 'btn go', hidden: '', on: { click: onNext } }, nextLabel);
@@ -177,7 +179,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
       if (answered) return; tries = 1;
       ch.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('right', j === prob.answer); b.classList.toggle('wrong', j === k && k !== prob.answer); b.disabled = true; });
       fb.hidden = false; fb.className = 'feedback ' + (k === prob.answer ? 'ok' : 'ng'); fb.innerHTML = '';
-      fb.append(h('b', {}, k === prob.answer ? '正解！' : 'ざんねん。答えは「' + prob.choices[prob.answer] + '」'), h('p', {}, prob.explain), prob.parts.some(p => p.type === 'switch') ? h('p', { cls: 'small' }, 'スイッチをタップして、ためしてみよう。') : '');
+      fb.append(h('b', {}, k === prob.answer ? '正解！' : 'ざんねん。答えは「' + prob.choices[prob.answer] + '」'), h('p', {}, prob.explain), prob.parts.some(p => PARTS[p.type].sw) ? h('p', { cls: 'small' }, 'スイッチをタップして、ためしてみよう。') : '');
       bd.reveal(); bd.lock(false); result(k === prob.answer);
     } } }, c)));
     wrap.push(ch, fb, h('div', { cls: 'actions' }, h('span'), nextBtn));
@@ -202,7 +204,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
     fb.hidden = false; fb.innerHTML = '';
     if (r.ok) {
       fb.className = 'feedback ok';
-      fb.append(h('b', {}, '正解！'), h('p', {}, okText(prob)), prob.parts.some(p => p.type === 'switch') ? h('p', { cls: 'small' }, 'スイッチをタップして、点いたり消えたりするのを確かめてみよう。') : '');
+      fb.append(h('b', {}, '正解！'), h('p', {}, okText(prob)), prob.parts.some(p => PARTS[p.type].sw) ? h('p', { cls: 'small' }, 'スイッチをタップして、点いたり消えたりするのを確かめてみよう。') : '');
       bd.mark(null); bd.ghost(null); result(true); checkBtn.hidden = true; hintBtn.hidden = true;
     } else {
       const pr = r.problems[0];
@@ -220,13 +222,16 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
 
 const swName = (bd, id) => (bd.state.parts.find(p => p.id === id) || {}).name || 'スイッチ';
 const pName = (bd, id) => (bd.state.parts.find(p => p.id === id) || {}).name || '器具';
-function swDesc(bd, sw) { const k = Object.keys(sw); return k.length ? k.map(id => `${swName(bd, id)}が「${sw[id] ? '入' : '切'}」`).join('、') + 'のとき、' : ''; }
+const swPos = (bd, id, on) => (bd.state.parts.find(p => p.id === id) || {}).type === 'sw3' ? (on ? '0−3' : '0−1') : (on ? '入' : '切');
+function swDesc(bd, sw) { const k = Object.keys(sw); return k.length ? k.map(id => `${swName(bd, id)}が「${swPos(bd, id, sw[id])}」`).join('、') + 'のとき、' : ''; }
 function ngText(pr, prob, bd) {
   const ac = prob.parts.some(p => p.type === 'ac');
   switch (pr.kind) {
     case 'short': return (ac ? 'ショートしています。黒と白が、器具を通らずにつながっています。' : 'ショートしています。＋と−が、豆電球を通らずにつながっています。') + (Object.keys(pr.sw).length ? swDesc(bd, pr.sw).replace(/のとき、$/, 'にすると起きます。') : '') + '赤く光っている線がその近道です。';
     case 'notlit': return swDesc(bd, pr.sw) + `${pName(bd, pr.pid)}が${prob.parts.find(p => p.id === pr.pid).type === 'outlet' ? '使えるはず' : '光るはず'}ですが、そうなっていません。電源から出て、もどってくる輪になっているかな。`;
     case 'stilllit': return swDesc(bd, pr.sw) + `${pName(bd, pr.pid)}は消えるはずですが、光っています。スイッチが輪の途中に入っているかな。`;
+    case 'notoggle': return swDesc(bd, pr.sw) + `${swName(bd, pr.swk)}を切りかえても、${pName(bd, pr.pid)}が変わりません。3路スイッチの「0」に電源か電灯への線、「1」と「3」に渡り線がつながっているかな。`;
+    case 'notmine': return swDesc(bd, pr.sw) + `${swName(bd, pr.swk)}を切りかえると、${pName(bd, pr.pid)}まで点いたり消えたりします。${swName(bd, pr.swk)}は${pName(bd, pr.pid)}とは関係ないはずです。`;
     case 'swOnWhite': return 'スイッチが白（もどる側）に入っています。電灯は点いたり消えたりしますが、スイッチを切っても電灯まで電気が来ています（赤く光る線）。スイッチは黒の側に入れます。';
     case 'lampW': return '電灯の受金側（W）に白がつながっていません。受金は電球をねじこむ金具なので、白（もどる側）をつなぎます。';
     case 'outletW': return 'コンセントのWに白がつながっていません。Wは「白をつなぐ」印です。';
@@ -238,6 +243,8 @@ function ngText(pr, prob, bd) {
   return 'もう一度見直そう。';
 }
 function okText(prob) {
+  if (prob.box && Object.values(prob.goal).some(e => e.startsWith('x:'))) return '単線図のとおり、ボックスの中でつなげました。白→黒→渡り線→帰り線の順に引くと迷いません。';
+  if (Object.values(prob.goal).some(e => e.startsWith('x:'))) return 'どちらの3路スイッチでも、点く・消えるが入れかわります。電源→3路の0→渡り線（1と3）→もう1つの3路の0→電灯、の道です。';
   if (prob.box) return '単線図のとおり、ボックスの中でつなげました。白→黒→帰り線の順に引くと迷いません。';
   if (prob.rules) return '決まりどおりです。黒でスイッチへ、スイッチから帰り線、白でもどる。';
   if (Object.values(prob.goal).some(e => e.includes('&&'))) return '1本道（直列）なので、両方「入」のときだけ輪がつながります。';
