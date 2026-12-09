@@ -1,5 +1,5 @@
 // 盤面（配線する所）の表示と操作
-import { PARTS, solve, tid, shortPath } from './sim.js';
+import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const VW = 360;
@@ -12,11 +12,12 @@ const TPOS = {
   ac: { L: [-26, 40], N: [26, 40] },
   outlet: { W: [-18, 40], L: [18, 40] },
   sw3: { c: [-50, 4], t1: [50, -14], t3: [50, 22] },
+  brk: { Lo: [-16, 50], No: [16, 50] },
   jb: { j1: [-28, -20], j2: [0, -20], j3: [28, -20], j4: [-28, 20], j5: [0, 20], j6: [28, 20] }
 };
 // 端子の名前と、書く位置（端子からのずれ・寄せ方）
 export const TLABEL = { 'battery.p': ['＋', 16, 7, 'start'], 'battery.n': ['−', -16, 7, 'end'], 'lamp.W': ['W', -15, 6, 'end'], 'lamp.C': ['中心', 15, 6, 'start'],
-  'outlet.W': ['W', -15, 6, 'end'], 'sw3.c': ['0', 0, -15, 'middle'], 'sw3.t1': ['1', 15, 6, 'start'], 'sw3.t3': ['3', 15, 6, 'start'], 'ac.L': ['黒', -15, 6, 'end'], 'ac.N': ['白', 15, 6, 'start'] };
+  'outlet.W': ['W', -15, 6, 'end'], 'sw3.c': ['0', 0, -15, 'middle'], 'brk.Lo': ['黒', -14, 6, 'end'], 'brk.No': ['白', 14, 6, 'start'], 'sw3.t1': ['1', 15, 6, 'start'], 'sw3.t3': ['3', 15, 6, 'start'], 'ac.L': ['黒', -15, 6, 'end'], 'ac.N': ['白', 15, 6, 'start'] };
 export const WCOLOR = { k: '#1b1b1b', w: '#ffffff', r: '#d23a2f', n: '#2a6db5' };
 
 function E(tag, attrs, parent) {
@@ -33,7 +34,7 @@ export function createBoard(host, prob, opt = {}) {
     sel: null, selWire: null, color: prob.colors ? 'k' : 'n',
     locked: !!opt.locked, editable: opt.editable !== false, marks: null, ghost: null, uid: 0, hide: !!opt.hideSim
   };
-  const VH = Math.max(240, Math.max(...prob.parts.map(p => p.y)) + 90);
+  const VH = Math.max(240, Math.max(...prob.parts.map(p => p.y)) + 90 + (prob.panel ? 70 : 0)); // 分電盤のときは、下に「ブレーカーが落ちた」の帯を出す場所をあける
   const svg = E('svg', { viewBox: `0 0 ${VW} ${VH}`, class: 'board', role: 'img', 'aria-label': '配線の盤面' });
   host.innerHTML = ''; host.appendChild(svg);
   const listeners = [];
@@ -41,10 +42,10 @@ export function createBoard(host, prob, opt = {}) {
 
   // flip：左右を反対にして置く（向かい合った3路スイッチの渡り線がまっすぐになる）
   const tpos = (t) => { const [pid, tn] = t.split('.'); const p = st.parts.find(q => q.id === pid); const d = TPOS[p.type][tn]; return [p.x + (p.flip ? -d[0] : d[0]), p.y + d[1]]; };
-  const allTerms = () => st.parts.flatMap(p => PARTS[p.type].terms.map(t => tid(p.id, t)));
+  const allTerms = () => st.parts.filter(p => !p.hideTerms).flatMap(p => PARTS[p.type].terms.map(t => tid(p.id, t)));
 
   // 部品の外枠（線がなるべく部品の上を通らないように使う）
-  const BOX = { battery: [-46, -22, 100, 44], bulb: [-26, -38, 52, 70], lamp: [-30, -40, 60, 74], switch: [-40, -40, 80, 84], sw3: [-40, -40, 80, 84], ac: [-62, -32, 124, 56], outlet: [-32, -26, 64, 50] };
+  const BOX = { battery: [-46, -22, 100, 44], bulb: [-26, -38, 52, 70], lamp: [-30, -40, 60, 74], switch: [-40, -40, 80, 84], sw3: [-40, -40, 80, 84], brk: [-32, -40, 64, 80], ac: [-62, -32, 124, 56], outlet: [-32, -26, 64, 50] };
   function crossCount(x1, y1, cx, cy, x2, y2, ends) {
     let n = 0;
     const terms = allTerms().filter(t => !ends.includes(t)).map(tpos);
@@ -75,12 +76,38 @@ export function createBoard(host, prob, opt = {}) {
 
   function sim() { if (st.hide) return { short: false, V: {}, I: {}, wireI: {}, lit: {} }; const sw = {}; st.parts.forEach(p => { if (PARTS[p.type].sw) sw[p.id] = p.on; }); return solve(st.parts, st.wires, sw); }
 
+  const swState = () => { const s = {}; st.parts.forEach(p => { if (PARTS[p.type].sw) s[p.id] = p.on; }); return s; };
   function render() {
-    const r = sim();
-    const swNow = {}; st.parts.forEach(p => { if (PARTS[p.type].sw) swNow[p.id] = p.on; });
-    const hot = r.short ? shortPath(st.parts, st.wires, swNow) : [];
+    let r = sim();
+    // ショートしたら、その回路のブレーカーだけが落ちる
+    if (r.short && !st.hide) {
+      const b = tripBreaker(st.parts, st.wires, swState());
+      if (b) { const p = st.parts.find(q => q.id === b); p.on = false; p.trip = true; r = sim(); }
+    }
+    const swNow = swState();
+    let hot = r.short ? shortPath(st.parts, st.wires, swNow) : [];
+    const tripped = st.parts.filter(p => p.trip);
+    let stillShort = false;
+    if (tripped.length) {
+      const s2 = Object.assign({}, swNow); tripped.forEach(p => { s2[p.id] = true; });
+      stillShort = solve(st.parts, st.wires, s2).short;
+      if (stillShort) hot = shortPath(st.parts, st.wires, s2);
+    }
     svg.innerHTML = '';
     E('rect', { x: 0, y: 0, width: VW, height: VH, rx: 14, class: 'bd-bg' }, svg);
+    if (prob.panel) { const q = prob.panel; E('rect', { x: q.x, y: q.y, width: q.w, height: q.h, rx: 12, class: 'panel-body' }, svg); E('text', { x: q.x + 12, y: q.y + 22, class: 'panel-t' }, svg).textContent = '分電盤';
+      // 電源からブレーカーへの母線（中でつながっている黒と白）
+      const src = st.parts.find(p => PARTS[p.type].src), bk = st.parts.filter(p => p.type === 'brk');
+      if (src && bk.length) {
+        const xr = Math.max(...bk.map(p => p.x)), yb = Math.min(...bk.map(p => p.y)) - 38;
+        [['w', 14], ['k', 24]].forEach(([c, dy]) => {
+          const yy = yb - dy;
+          const d = `M${src.x + 60} ${src.y - 8 + (c === 'k' ? 10 : 0)} H${src.x + 80 - (c === 'k' ? 8 : 0)} V${yy} H${xr + (c === 'k' ? 6 : -6)}` + bk.map(p => ` M${p.x + (c === 'k' ? -6 : 6)} ${yy} V${yb}`).join('');
+          if (c === 'w') E('path', { d, class: 'bus-edge' }, svg);
+          E('path', { d, class: 'bus', stroke: WCOLOR[c] }, svg);
+        });
+      }
+    }
     // 線（同じ2端子の線は少しずらす）
     const seen = {};
     const gW = E('g', {}, svg);
@@ -99,16 +126,22 @@ export function createBoard(host, prob, opt = {}) {
     // 部品
     st.parts.forEach(p => drawPart(p, r));
     // 端子
-    st.parts.forEach(p => PARTS[p.type].terms.forEach(t => {
+    st.parts.forEach(p => !p.hideTerms && PARTS[p.type].terms.forEach(t => {
       const id = tid(p.id, t), [x, y] = tpos(id);
       const g = E('g', { class: 'term' + (st.sel === id ? ' sel' : ''), 'data-term': id }, svg);
       if (st.sel === id) E('circle', { cx: x, cy: y, r: 17, class: 't-ring' }, g);
-      const fill = p.type === 'ac' ? (t === 'L' ? '#1b1b1b' : '#ffffff') : p.type === 'jb' ? '#8a96a3' : '#d0a53a';
+      const fill = p.type === 'ac' || p.type === 'brk' ? (t[0] === 'L' ? '#1b1b1b' : '#ffffff') : p.type === 'jb' ? '#8a96a3' : '#d0a53a';
       E('circle', { cx: x, cy: y, r: p.type === 'jb' ? 8 : 10, fill, class: 't-dot' }, g);
       const lab = TLABEL[p.type + '.' + t], fl = p.flip ? -1 : 1, anc = lab && p.flip ? { start: 'end', end: 'start' }[lab[3]] || lab[3] : lab && lab[3];
       if (lab) E('text', { x: x + fl * lab[1], y: y + lab[2], 'text-anchor': anc, class: 't-lab' + (p.type === 'battery' ? ' big' : '') }, g).textContent = lab[0];
       if (opt.showLive && r.V[id] != null && r.V[id] > 0.5 && !r.short) E('circle', { cx: x + 11, cy: y - 11, r: 5, class: 'live' }, g);
     }));
+    if (tripped.length && !r.short) {
+      const bh = st.editable || !st.locked ? 64 : 44, by = VH - bh - 8;
+      E('rect', { x: 8, y: by, width: VW - 16, height: bh, rx: 10, class: 'short-bar' + (stillShort ? '' : ' fixed') }, svg);
+      E('text', { x: VW / 2, y: by + 28, class: 'short-txt' }, svg).textContent = stillShort ? `ショート！ ${tripped.map(p => p.name).join('・')}のブレーカーが落ちました` : 'ショートの近道がなくなりました';
+      if (st.editable || !st.locked) E('text', { x: VW / 2, y: by + 50, class: 'short-sub' }, svg).textContent = stillShort ? (st.editable ? '近道の線をはずして、ブレーカーを入れなおそう' : '近道をなくさないと、入れてもまた落ちます') : 'ブレーカーをタップして、入れなおそう';
+    }
     if (r.short) {
       const src = st.parts.find(p => PARTS[p.type].src);
       const bh = st.editable ? 64 : 44, by = VH - bh - 8;
@@ -153,6 +186,13 @@ export function createBoard(host, prob, opt = {}) {
       E('line', { x1: x - 22 * f, y1: y + 4, x2: x + 22 * f, y2: on ? y + 18 : y - 10, class: 'sw-lever' }, g);
       E('rect', { x: x - 26, y: y - 44, width: 52, height: 22, rx: 11, class: 'sw-badge sw3-badge' }, g);
       E('text', { x, y: y - 28, class: 'sw-state sw3-state' }, g).textContent = on ? '0−3' : '0−1';
+    } else if (p.type === 'brk') {
+      // 2極のブレーカー：入のとき黒と白の両方がつながる。ショートで「落ちた」
+      E('rect', { x: x - 30, y: y - 38, width: 60, height: 76, rx: 8, class: 'brk-body' + (on ? ' on' : '') + (p.trip ? ' trip' : '') }, g);
+      E('text', { x, y: y - 20, class: 'brk-name' }, g).textContent = p.name || '';
+      E('rect', { x: x - 11, y: y - 12, width: 22, height: 26, rx: 5, class: 'brk-slot' }, g);
+      E('rect', { x: x - 9, y: on ? y - 10 : y + 2, width: 18, height: 10, rx: 3, class: 'brk-lever' + (on ? ' on' : '') }, g);
+      E('text', { x, y: y + 31, class: 'brk-state' + (on ? ' on' : '') + (p.trip ? ' trip' : '') }, g).textContent = p.trip ? '落ちた' : on ? '入' : '切';
     } else if (p.type === 'ac') {
       E('rect', { x: x - 60, y: y - 30, width: 120, height: 52, rx: 10, class: 'ac-body' }, g);
       E('text', { x, y: y - 6, class: 'ac-txt' }, g).textContent = '家の電源';
@@ -166,7 +206,7 @@ export function createBoard(host, prob, opt = {}) {
       E('rect', { x: x + 9, y: y - 10, width: 6, height: 14, rx: 2, class: 'slot' }, g);
       if (live) E('text', { x, y: y - 32, class: 'out-v' }, g).textContent = '100V';
     }
-    if (p.name) E('text', { x, y: p.type === 'switch' || p.type === 'sw3' ? y + 46 : p.type === 'jb' ? y + 68 : y + 68, class: 'p-name' }, g).textContent = p.name;
+    if (p.name && p.type !== 'brk') E('text', { x, y: p.type === 'switch' || p.type === 'sw3' ? y + 46 : p.type === 'jb' ? y + 68 : y + 68, class: 'p-name' }, g).textContent = p.name;
     if (p.type === 'switch' || p.type === 'sw3') g.style.cursor = st.locked ? 'default' : 'pointer';
   }
 
@@ -201,7 +241,7 @@ export function createBoard(host, prob, opt = {}) {
     const wEl = d.target.closest && d.target.closest('[data-wire]');
     if (wEl && st.editable) { const w = st.wires.find(x => x.id === wEl.dataset.wire); if (w && !w.fixed) { st.selWire = st.selWire === w.id ? null : w.id; st.sel = null; render(); emit(); return; } }
     const pEl = d.target.closest && d.target.closest('[data-part]');
-    if (pEl) { const pt = st.parts.find(q => q.id === pEl.dataset.part); if (PARTS[pt.type].sw && !st.locked) { pt.on = !pt.on; st.marks = null; render(); emit(); if (opt.onSwitch) opt.onSwitch(pt); return; } }
+    if (pEl) { const pt = st.parts.find(q => q.id === pEl.dataset.part); if (PARTS[pt.type].sw && !st.locked) { pt.on = !pt.on; pt.trip = false; st.marks = null; render(); emit(); if (opt.onSwitch) opt.onSwitch(pt); return; } }
     if (st.sel || st.selWire) { st.sel = null; st.selWire = null; render(); emit(); }
   });
   function addWire(a, b) {

@@ -3,7 +3,7 @@ import { solve, check, PARTS, tid } from '../js/sim.js';
 import { CHAPTERS } from '../js/gen.js';
 let bad = 0, n = 0;
 for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0; k < 200; k++) {
-  const p = C.gens[name]();
+  const p = C.gens[name](); if (!p.parts.length) continue;
   const terms = p.parts.flatMap(q => PARTS[q.type].terms.map(t => tid(q.id, t)));
   const wires = [];
   const m = 1 + (Math.random() * (C.no === 5 ? 9 : 7) | 0);
@@ -18,6 +18,8 @@ for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0
     const src = p.parts.find(q => PARTS[q.type].src), [tp, tn] = PARTS[src.type].terms.map(t => tid(src.id, t));
     let out = 0, inn = 0;
     wires.forEach(w => { const I = r.wireI[w.id]; if (w.a === tp) out += I; if (w.b === tp) out -= I; if (w.b === tn) inn += I; if (w.a === tn) inn -= I; });
+    if (!r.short && !p.parts.some(q => q.type === 'brk') && Math.abs(out - r.srcOut) > 1e-6) throw new Error('srcOut');
+    if (!r.short) { out = r.srcOut; inn = r.srcIn; }
     if (!r.short && Math.abs(out - inn) > 1e-6) throw new Error('KCL ' + out + ' ' + inn);
     // 器具に電流があるなら、その両端の電位がちがう
     check(p.parts, wires, p.goal, p.rules, { box: p.box });

@@ -134,3 +134,27 @@ main { padding:12px 14px; }
 .ts-line { fill:none; stroke:#1d2430; stroke-width:4; } .ts-line.thin { stroke-width:2.5; }
 .ts-box { fill:#fff; stroke:#1d2430; stroke-width:3; } .ts-dot { fill:#1d2430; }
 .ts-t { font-size:22px; font-weight:700; fill:#1d2430; text-anchor:middle; } .ts-t.small { font-size:19px; text-anchor:start; } .ts-t.small.mid { text-anchor:middle; }
+
+/* 第6章 分電盤・ブレーカー */
+.panel-body { fill:#e9edf2; stroke:#9aa6b4; stroke-width:2; }
+.panel-t { font-size:14px; font-weight:700; fill:#5d6b7a; }
+.brk-body { fill:#ffffff; stroke:#5d6b7a; stroke-width:2; } .brk-body.on { fill:#e8f7ee; stroke:var(--ok); } .brk-body.trip { fill:#fde8e6; stroke:var(--ng); stroke-width:3; }
+.brk-name { font-size:13px; font-weight:700; fill:#1d2430; text-anchor:middle; }
+.brk-slot { fill:#d5dbe2; } .brk-lever { fill:#7a8594; } .brk-lever.on { fill:#1d2430; }
+.brk-state { font-size:13px; font-weight:700; fill:#4a5566; text-anchor:middle; } .brk-state.on { fill:var(--ok); } .brk-state.trip { fill:var(--ng); }
+.p-brk { cursor:pointer; }
+.short-bar.fixed { fill:#e8f7ee; stroke:var(--ok); }
+.short-bar.fixed ~ .short-txt, .short-bar.fixed ~ .short-sub { fill:#1d6b3a; }
+.bus { fill:none; stroke-width:4; stroke-linecap:round; } .bus-edge { fill:none; stroke:#8a96a3; stroke-width:6.5; stroke-linecap:round; }
+
+/* 電流の足し算 */
+.amp { background:#fff; border:2px solid var(--line, #d5dbe2); border-radius:14px; padding:12px; margin:10px 0; }
+.amp-head { margin:0 0 8px; font-weight:700; }
+.amp-list { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; }
+.amp-chip { display:flex; flex-direction:column; align-items:center; gap:2px; padding:8px 4px; border:2px solid #cfd6de; border-radius:10px; background:#f7f9fb; font:inherit; color:inherit; touch-action:manipulation; }
+.amp-chip small { color:#5d6b7a; } .amp-chip.on { border-color:#e8820c; background:#fff3e2; } .amp-chip:disabled { opacity:.55; }
+.amp-meter { position:relative; height:22px; border-radius:11px; background:#e7ebf0; margin:12px 0 4px; overflow:hidden; }
+.amp-fill { height:100%; width:0; background:var(--ok); transition:width .25s; } .amp-fill.warn { background:#e8a20c; } .amp-fill.over { background:var(--ng); }
+.amp-limit { position:absolute; left:80%; top:0; bottom:0; border-left:3px dashed #1d2430; padding-left:4px; font-size:12px; font-weight:700; line-height:22px; }
+.amp-info { margin:6px 0 2px; font-size:1.05em; font-weight:700; }
+.amp-status { margin:2px 0 8px; } .amp-status.trip { color:var(--ng); font-weight:700; }

@@ -7,6 +7,7 @@ export const PARTS = {
   bulb: { terms: ['a', 'b'], load: true, label: '豆電球' },
   switch: { terms: ['a', 'b'], sw: true, label: 'スイッチ' },
   sw3: { terms: ['c', 't1', 't3'], sw: true, label: '3路スイッチ' },
+  brk: { terms: ['Lo', 'No'], sw: true, brk: true, label: 'ブレーカー' },
   ac: { terms: ['L', 'N'], src: true, label: '家の電源 100V' },
   lamp: { terms: ['W', 'C'], load: true, label: '電灯' },
   outlet: { terms: ['W', 'L'], load: true, label: 'コンセント' },
@@ -16,11 +17,15 @@ const G_WIRE = 1000, G_LOAD = 1;
 const srcTerms = t => t === 'battery' ? ['p', 'n'] : ['L', 'N'];
 
 export const tid = (pid, t) => pid + '.' + t;
-// スイッチがつないでいる2つの端子（切っているときは null）
+// スイッチがつないでいる端子の組（切っているときは空）
 // 3路スイッチ：「切」の向き（on=false）は 0–1、「入」の向き（on=true）は 0–3 がつながる
-export function swPair(p, on) {
-  if (p.type === 'sw3') return on ? ['c', 't3'] : ['c', 't1'];
-  return on ? ['a', 'b'] : null;
+// ブレーカー（2極）：分電盤の中で電源につながっていて、入のとき黒（L）と白（N）の両方を出口へつなぐ
+// 戻り値は端子名（'部品.端子'）の組
+export function swLinks(p, on, parts) {
+  const T = (t) => tid(p.id, t);
+  if (p.type === 'sw3') return [on ? [T('c'), T('t3')] : [T('c'), T('t1')]];
+  if (p.type === 'brk') { const src = parts.find(q => PARTS[q.type].src); return on && src ? [[tid(src.id, 'L'), T('Lo')], [tid(src.id, 'N'), T('No')]] : []; }
+  return on ? [[T('a'), T('b')]] : [];
 }
 
 // parts: [{id,type,on}], wires: [{id,a,b,color,broken}]
@@ -35,8 +40,7 @@ export function solve(parts, wires, swState) {
   parts.forEach(p => {
     const d = PARTS[p.type];
     const on = swState ? !!swState[p.id] : !!p.on;
-    const pr = d.sw && swPair(p, on);
-    if (pr) edges.push([idx[tid(p.id, pr[0])], idx[tid(p.id, pr[1])], G_WIRE, 's', p.id]);
+    if (d.sw) swLinks(p, on, parts).forEach(pr => edges.push([idx[pr[0]], idx[pr[1]], G_WIRE, 's', p.id]));
     if (d.load && !p.dead) edges.push([idx[tid(p.id, d.terms[0])], idx[tid(p.id, d.terms[1])], G_LOAD, 'l', p.id]);
   });
   const res = { short: false, V: {}, I: {}, wireI: {}, lit: {} };
@@ -78,9 +82,11 @@ export function solve(parts, wires, swState) {
   Vi[tp] = 1; Vi[tn] = 0;
   unk.forEach((nd, k) => { Vi[nd] = Math.abs(A[k][k]) < 1e-12 ? null : A[k][n] / A[k][k]; });
   nodes.forEach((nd, i) => res.V[nd] = Vi[i]);
+  res.srcOut = 0; res.srcIn = 0; // 電源の＋から出る電流と、−にもどる電流（確かめ用）
   edges.forEach(([i, j, g, kind, id]) => {
     if (Vi[i] == null || Vi[j] == null) return;
     const cur = (Vi[i] - Vi[j]) * g;
+    if (i === tp) res.srcOut += cur; if (j === tp) res.srcOut -= cur; if (j === tn) res.srcIn += cur; if (i === tn) res.srcIn -= cur;
     if (kind === 'l') { res.I[id] = Math.abs(cur); res.lit[id] = Math.abs(cur) > 0.02; }
     if (kind === 'w') { const w = wires.find(x => x.id === id); res.wireI[id] = w.a === nodes[i] ? cur : -cur; }
   });
@@ -95,13 +101,14 @@ export function switchCombos(parts) {
   return out;
 }
 
-// 線だけでつながっている端子のまとまり（スイッチは全部「切」とみなす）
+// 線だけでつながっている端子のまとまり（スイッチは全部「切」、ブレーカーは「入」とみなす）
 export function staticGroups(parts, wires) {
   const nodes = [];
   parts.forEach(p => PARTS[p.type].terms.forEach(t => nodes.push(tid(p.id, t))));
   const par = Object.fromEntries(nodes.map(n => [n, n]));
   const f = x => par[x] === x ? x : (par[x] = f(par[x]));
   wires.forEach(w => { if (par[w.a] && par[w.b]) par[f(w.a)] = f(w.b); });
+  parts.forEach(p => { if (p.type === 'brk') swLinks(p, true, parts).forEach(([a, b]) => { par[f(a)] = f(b); }); });
   return f;
 }
 
@@ -164,11 +171,11 @@ export function shortPath(parts, wires, s) {
   const adj = {};
   const add = (x, y, id) => { (adj[x] = adj[x] || []).push([y, id]); (adj[y] = adj[y] || []).push([x, id]); };
   wires.forEach(w => { if (!w.broken) add(w.a, w.b, w.id); });
-  parts.forEach(p => { const pr = PARTS[p.type].sw && swPair(p, !!s[p.id]); if (pr) add(tid(p.id, pr[0]), tid(p.id, pr[1]), null); });
+  parts.forEach(p => { if (PARTS[p.type].sw) swLinks(p, !!s[p.id], parts).forEach(pr => add(pr[0], pr[1], 'sw:' + p.id)); });
   const prev = { [a]: null }, q = [a];
   while (q.length) { const u = q.shift(); if (u === b) break; (adj[u] || []).forEach(([v, id]) => { if (!(v in prev)) { prev[v] = [u, id]; q.push(v); } }); }
   const out = []; let u = b;
-  while (prev[u]) { if (prev[u][1]) out.push(prev[u][1]); u = prev[u][0]; }
+  while (prev[u]) { if (prev[u][1] && !prev[u][1].startsWith('sw:')) out.push(prev[u][1]); u = prev[u][0]; }
   return out;
 }
 
@@ -181,7 +188,7 @@ function ruleCheck(parts, wires, problems, goal) {
   // 1. スイッチを切っても電灯に電気が来ている（スイッチが白の側に入っている）
   parts.filter(p => p.type === 'lamp' && goal[p.id] && goal[p.id] !== '1').forEach(p => {
     if (f(tid(p.id, 'C')) === L || f(tid(p.id, 'W')) === L)
-      problems.push({ kind: 'swOnWhite', pid: p.id, bad: { wires: inG(L).map(w => w.id), parts: parts.filter(q => PARTS[q.type].sw).map(q => q.id) } });
+      problems.push({ kind: 'swOnWhite', pid: p.id, bad: { wires: inG(L).map(w => w.id), parts: parts.filter(q => PARTS[q.type].sw && !PARTS[q.type].brk).map(q => q.id) } });
   });
   // 2. 受金側（W）・コンセントのWには白の線（接地側）を直接
   parts.filter(p => p.type === 'lamp' || p.type === 'outlet').forEach(p => {
@@ -195,4 +202,13 @@ function ruleCheck(parts, wires, problems, goal) {
   if (badW.length) { problems.push({ kind: badW.some(w => w.color === 'w') ? 'whiteMisuse' : 'needWhite', bad: { wires: badW.map(w => w.id), parts: [] } }); return; }
   const badK = wires.filter(w => f(w.a) === L && w.color !== 'k');
   if (badK.length) problems.push({ kind: 'needBlack', bad: { wires: badK.map(w => w.id), parts: [] } });
+}
+
+// ショートしたとき、どのブレーカーが落ちるか（切ればショートが消えるブレーカー。なければ null）
+export function tripBreaker(parts, wires, s) {
+  for (const p of parts) {
+    if (p.type !== 'brk' || !s[p.id]) continue;
+    if (!solve(parts, wires, Object.assign({}, s, { [p.id]: false })).short) return p.id;
+  }
+  return null;
 }

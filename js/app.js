@@ -1,5 +1,5 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { CHAPTERS, nextProblem } from './gen.js';
+import { CHAPTERS, nextProblem, APPLIANCES } from './gen.js';
 import { check, PARTS } from './sim.js';
 import { createBoard } from './board.js';
 import { LESSONS, WORDS } from './content.js';
@@ -7,7 +7,7 @@ import { LESSONS, WORDS } from './content.js';
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
-const FUTURE = [['分電盤', '部屋ごとの回路をまとめる'], ['家一軒', '自分で配線して全部の電灯を点ける'], ['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
+const FUTURE = [['家一軒', '自分で配線して全部の電灯を点ける'], ['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
 
 let save = load();
 function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
@@ -31,7 +31,7 @@ function rich(text) {
     line.split(/(【[^】]+】)/).forEach(part => {
       const m = part.match(/^【(.+)】$/);
       if (!m) { frag.append(part); return; }
-      const w = WORDS.find(x => x[0].startsWith(m[1]) || x[0].includes(m[1]));
+      const w = WORDS.find(x => x[0].startsWith(m[1])) || WORDS.find(x => x[0].includes(m[1]));
       frag.append(w ? h('button', { cls: 'term-link', on: { click: () => wordPop(w) } }, m[1]) : h('b', {}, m[1]));
     });
   });
@@ -115,7 +115,7 @@ function lesson(n, i) {
   let bd = null;
   if (step.parts) {
     const host = h('div', { cls: 'board-host' }); body.push(host);
-    const prob = { parts: step.parts, wires: step.wires, colors: step.colors ?? n >= 3 };
+    const prob = { parts: step.parts, wires: step.wires, colors: step.colors ?? n >= 3, panel: step.panel };
     if (step.tansen) body.splice(body.indexOf(host), 0, tansen(step.parts));
     bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive, editable: !!step.goal && !step.noEdit });
     if (step.startColor) bd.setColor(step.startColor);
@@ -128,9 +128,34 @@ function lesson(n, i) {
         if (step.goal(bd.sim, bd.state) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; }
       });
     } else bd.on(() => wbar.sync());
+  } else if (step.amps) {
+    // 電流の足し算（器具を選ぶと合計の電流がわかる。20Aをこえるとブレーカーが落ちる）
+    const w = ampWidget(() => { if (done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; } });
+    body.push(w);
+    next.disabled = true; next.className = 'btn'; next.textContent = 'やってみよう';
   } else msg.classList.add('summary');
   body.push(done, h('div', { cls: 'actions' }, i > 0 ? h('button', { cls: 'btn', on: { click: () => lesson(n, i - 1) } }, 'まえへ') : h('span'), next));
   screen(`第${n}章 見てさわる`, () => chapter(n), ...body);
+}
+
+function ampWidget(onTrip) {
+  const sel = new Set(); let tripped = false;
+  const list = h('div', { cls: 'amp-list' }), meter = h('div', { cls: 'amp-meter' }), bar = h('div', { cls: 'amp-fill' }), info = h('p', { cls: 'amp-info' });
+  meter.append(bar, h('span', { cls: 'amp-limit' }, '20A'));
+  const status = h('p', { cls: 'amp-status' });
+  const reset = h('button', { cls: 'btn', hidden: '', on: { click: () => { tripped = false; sel.clear(); draw(); } } }, 'ブレーカーを入れなおす');
+  APPLIANCES.forEach(([nm, w], i) => list.append(h('button', { cls: 'amp-chip', 'aria-pressed': 'false', on: { click: () => { if (tripped) return; sel.has(i) ? sel.delete(i) : sel.add(i); draw(); } } }, h('b', {}, nm), h('small', {}, w + 'W'))));
+  function draw() {
+    const W = [...sel].reduce((a, i) => a + APPLIANCES[i][1], 0), A = W / 100;
+    if (A > 20 && !tripped) { tripped = true; onTrip(); }
+    list.querySelectorAll('.amp-chip').forEach((b, i) => { b.classList.toggle('on', sel.has(i)); b.setAttribute('aria-pressed', String(sel.has(i))); b.disabled = tripped; });
+    bar.style.width = Math.min(100, A / 25 * 100) + '%'; bar.className = 'amp-fill' + (A > 20 ? ' over' : A > 15 ? ' warn' : '');
+    info.textContent = W ? `合計 ${W}W ÷ 100V ＝ ${A}A` : '使う器具をタップして選ぼう';
+    status.className = 'amp-status' + (tripped ? ' trip' : ''); status.textContent = tripped ? 'ブレーカーが落ちた！ 20Aをこえました。この回路の電気が全部止まります。' : `回路1（20A）：あと ${Math.round((20 - A) * 10) / 10}A 使えます`;
+    reset.hidden = !tripped;
+  }
+  draw();
+  return h('div', { cls: 'amp' }, h('p', { cls: 'amp-head' }, '回路1（20Aのブレーカー）のいくつかのコンセントで、同時に使う器具'), list, meter, info, status, reset);
 }
 
 // 線の道具バー：選んだ線をはずす／全部はずす。線があるときだけ出る
@@ -163,11 +188,14 @@ function colorBar(bd) {
 // ---------- 練習・テスト共通：1問 ----------
 function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   const wrap = [];
-  wrap.push(h('div', { cls: 'goal' }, h('b', {}, prob.title), h('p', {}, prob.text)));
+  wrap.push(h('div', { cls: 'goal' }, h('b', {}, prob.title), h('p', {}, rich(prob.text))));
   if (prob.tansen) wrap.push(tansen(prob.parts));
-  const host = h('div', { cls: 'board-host' }); wrap.push(host);
   const quiz = prob.kind === 'quiz';
-  const bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: n === 3 || n === 5, hideSim: quiz && prob.hide });
+  let bd = null;
+  if (!prob.noBoard) {
+    const host = h('div', { cls: 'board-host' }); wrap.push(host);
+    bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: [3, 5, 6].includes(n), hideSim: quiz && prob.hide });
+  }
   window.__cur = { prob, bd }; // 自動テスト用
   const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
   const nextBtn = h('button', { cls: 'btn go', hidden: '', on: { click: onNext } }, nextLabel);
@@ -179,8 +207,8 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
       if (answered) return; tries = 1;
       ch.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('right', j === prob.answer); b.classList.toggle('wrong', j === k && k !== prob.answer); b.disabled = true; });
       fb.hidden = false; fb.className = 'feedback ' + (k === prob.answer ? 'ok' : 'ng'); fb.innerHTML = '';
-      fb.append(h('b', {}, k === prob.answer ? '正解！' : 'ざんねん。答えは「' + prob.choices[prob.answer] + '」'), h('p', {}, prob.explain), prob.parts.some(p => PARTS[p.type].sw) ? h('p', { cls: 'small' }, 'スイッチをタップして、ためしてみよう。') : '');
-      bd.reveal(); bd.lock(false); result(k === prob.answer);
+      fb.append(h('b', {}, k === prob.answer ? '正解！' : 'ざんねん。答えは「' + prob.choices[prob.answer] + '」'), h('p', {}, prob.explain), bd && prob.parts.some(p => PARTS[p.type].sw) ? h('p', { cls: 'small' }, 'スイッチやブレーカーをタップして、ためしてみよう。') : '');
+      if (bd) { bd.reveal(); bd.lock(false); } result(k === prob.answer);
     } } }, c)));
     wrap.push(ch, fb, h('div', { cls: 'actions' }, h('span'), nextBtn));
     return wrap;
@@ -220,7 +248,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   return wrap;
 }
 
-const swName = (bd, id) => (bd.state.parts.find(p => p.id === id) || {}).name || 'スイッチ';
+const swName = (bd, id) => { const p = bd.state.parts.find(q => q.id === id) || {}; return p.type === 'brk' ? p.name + 'のブレーカー' : p.name || 'スイッチ'; };
 const pName = (bd, id) => (bd.state.parts.find(p => p.id === id) || {}).name || '器具';
 const swPos = (bd, id, on) => (bd.state.parts.find(p => p.id === id) || {}).type === 'sw3' ? (on ? '0−3' : '0−1') : (on ? '入' : '切');
 function swDesc(bd, sw) { const k = Object.keys(sw); return k.length ? k.map(id => `${swName(bd, id)}が「${swPos(bd, id, sw[id])}」`).join('、') + 'のとき、' : ''; }
@@ -246,6 +274,7 @@ function okText(prob) {
   if (prob.box && Object.values(prob.goal).some(e => e.startsWith('x:'))) return '単線図のとおり、ボックスの中でつなげました。白→黒→渡り線→帰り線の順に引くと迷いません。';
   if (Object.values(prob.goal).some(e => e.startsWith('x:'))) return 'どちらの3路スイッチでも、点く・消えるが入れかわります。電源→3路の0→渡り線（1と3）→もう1つの3路の0→電灯、の道です。';
   if (prob.box) return '単線図のとおり、ボックスの中でつなげました。白→黒→帰り線の順に引くと迷いません。';
+  if (prob.panel) return '決まりどおりです。その回路のブレーカーを「切」にすると、その部屋だけ電気が止まります。ブレーカーをタップして確かめてみよう。';
   if (prob.rules) return '決まりどおりです。黒でスイッチへ、スイッチから帰り線、白でもどる。';
   if (Object.values(prob.goal).some(e => e.includes('&&'))) return '1本道（直列）なので、両方「入」のときだけ輪がつながります。';
   if (Object.values(prob.goal).some(e => e.includes('||'))) return '分かれ道（並列）なので、どちらの道を通っても電気が流れます。';

@@ -17,7 +17,7 @@ function place(parts) {
   rest.forEach((p, i) => { [p.x, p.y] = SLOTS[others[i]]; });
   return parts;
 }
-const mk = (o) => Object.assign({ wires: [], rules: false, colors: false, kind: 'build', goal: {} }, o);
+const mk = (o) => Object.assign({ parts: [], wires: [], rules: false, colors: false, kind: 'build', goal: {} }, o);
 
 // ---------- 第1章 電気の輪 ----------
 const ch1 = {
@@ -328,12 +328,83 @@ const ch5 = {
   }
 };
 
+// ---------- 第6章 分電盤（回路を分ける・ブレーカー） ----------
+export const PANEL = { x: 8, y: 8, w: 344, h: 152 };
+export const panelParts = (n = 2) => [{ id: 'A', type: 'ac', x: 80, y: 98, hideTerms: true },
+  ...[1, 2].slice(0, n).map(k => ({ id: 'B' + k, type: 'brk', name: '回路' + k, x: k === 1 ? 205 : 300, y: 100, on: true }))];
+const ROOM_SLOTS = [[100, 245], [262, 245], [100, 370], [262, 370]];
+function placeRoom(devs) { const sl = shuffle(ROOM_SLOTS); devs.forEach((p, i) => { [p.x, p.y] = sl[i]; }); return devs; }
+// 例の消費電力（製品によってちがう）
+export const APPLIANCES = [['ドライヤー', 1200], ['電子レンジ', 1000], ['電気ケトル', 1250], ['炊飯器', 1300], ['そうじ機', 1000], ['アイロン', 1200],
+  ['こたつ', 600], ['テレビ', 150], ['冷蔵庫', 250], ['パソコン', 100], ['照明', 60], ['せんぷう機', 40]];
+const circ = (k) => 'B' + k;
+const lampSol = (k, sw, lamp) => [W(circ(k) + '.Lo', sw + '.a', 'k'), W(sw + '.b', lamp + '.C', 'r'), W(circ(k) + '.No', lamp + '.W', 'w')];
+const outSol = (k, o) => [W(circ(k) + '.Lo', o + '.L', 'k'), W(circ(k) + '.No', o + '.W', 'w')];
+const panelHints = ['どの部屋の線も、分電盤のブレーカーの下の端子（黒・白）から出します。どの回路から出すかは、問題に書いてある番号のとおりに。',
+  'ブレーカーの黒→スイッチ→電灯の中心側（帰り線）、ブレーカーの白→電灯のW。コンセントは、ブレーカーの黒と白から直接。'];
+const pmk = (o) => mk(Object.assign({ panel: PANEL, rules: true, colors: true, hints: panelHints }, o));
+const ch6 = {
+  lamp() {
+    const k = 1 + (Math.random() * 2 | 0);
+    const parts = [...panelParts(), ...placeRoom([{ id: 'R1', type: 'lamp', name: '居間の電灯' }, { id: 's1', type: 'switch', name: '居間のスイッチ' }])];
+    return pmk({ title: `回路${k}から居間へ`, text: `居間の電灯とスイッチを、分電盤の【回路${k}】のブレーカーから配線しよう。`, parts, goal: { R1: `${circ(k)}&&s1` }, solution: lampSol(k, 's1', 'R1') });
+  },
+  room2() {
+    const [a, b] = shuffle([1, 2]);
+    const parts = [...panelParts(), ...placeRoom([{ id: 'R1', type: 'lamp', name: '居間の電灯' }, { id: 's1', type: 'switch', name: '居間のスイッチ' }, { id: 'O1', type: 'outlet', name: '台所のコンセント' }])];
+    return pmk({ title: '部屋ごとに回路を分ける', text: `居間（電灯とスイッチ）は【回路${a}】、台所のコンセントは【回路${b}】から配線しよう。`, parts,
+      goal: { R1: `${circ(a)}&&s1`, O1: circ(b) }, solution: [...lampSol(a, 's1', 'R1'), ...outSol(b, 'O1')] });
+  },
+  outlets() {
+    const k = 1 + (Math.random() * 2 | 0);
+    const parts = [...panelParts(), ...placeRoom([{ id: 'O1', type: 'outlet', name: '台所のコンセント' }, { id: 'O2', type: 'outlet', name: '台所のコンセント' }])];
+    return pmk({ title: 'コンセント2つ', text: `台所のコンセント2つを、【回路${k}】から配線しよう（1つの回路で、2か所に分けます）。`, parts,
+      goal: { O1: circ(k), O2: circ(k) }, solution: [...outSol(k, 'O1'), ...outSol(k, 'O2')] });
+  },
+  amps() {
+    const n = 2 + (Math.random() * 2 | 0), list = shuffle(APPLIANCES).slice(0, n);
+    const w = list.reduce((a, x) => a + x[1], 0), A = w / 100, over = A > 20;
+    return mk({ kind: 'quiz', noBoard: true, title: 'ブレーカーは落ちる？', text: `1つの回路（20Aのブレーカー）の、いくつかのコンセントに分けて、次を同時に使います。\n` + list.map(x => `・${x[0]} ${x[1]}W`).join('\n'),
+      choices: ['落ちない（20A以下）', '落ちる（20Aをこえる）'], answer: over ? 1 : 0,
+      explain: `電流（A）＝電力（W）÷電圧（V）。合計 ${list.map(x => x[1]).join('＋')}＝${w}W。${w}÷100＝${A}A。` + (over ? `20Aをこえるので、使い続けるとブレーカーが落ちます。使う器具を別の回路のコンセントに分けよう。` : `20A以下なので、落ちません。`), goal: {} });
+  },
+  amp1() {
+    const [nm, w] = pick(APPLIANCES.filter(x => x[1] >= 100)), A = w / 100;
+    const opts = shuffle([...new Set([A, A * 10, A / 10, A + 2, Math.max(1, A - 3)].map(x => Math.round(x * 10) / 10))]).slice(0, 4);
+    if (!opts.includes(A)) opts[0] = A;
+    return mk({ kind: 'quiz', noBoard: true, title: '何A流れる？', text: `${nm}（${w}W）を、100Vのコンセントで使います。流れる電流は、だいたい何A？`,
+      choices: opts.map(x => x + 'A'), answer: opts.indexOf(A), explain: `電流（A）＝電力（W）÷電圧（V）。${w}÷100＝${A}A。`, goal: {} });
+  },
+  which() {
+    const [a, b] = shuffle([1, 2]);
+    const parts = [...panelParts(), ...placeRoom([{ id: 'R1', type: 'lamp', name: '居間の電灯' }, { id: 's1', type: 'switch', name: '居間のスイッチ', on: true }, { id: 'O1', type: 'outlet', name: '台所のコンセント' }])];
+    const st = pick([[true, false], [false, true], [false, false]]);
+    parts.find(p => p.id === 'B1').on = st[0]; parts.find(p => p.id === 'B2').on = st[1];
+    const wires = [...lampSol(a, 's1', 'R1'), ...outSol(b, 'O1')].map(w => Object.assign(w, { fixed: true }));
+    const on = { B1: st[0], B2: st[1], s1: true }, r = solve(parts, wires, on);
+    const ans = r.lit.R1 && r.lit.O1 ? 2 : r.lit.R1 ? 0 : r.lit.O1 ? 1 : 3;
+    const offs = [1, 2].filter(k => !st[k - 1]).map(k => '回路' + k).join('と');
+    return mk({ kind: 'quiz', hide: true, panel: PANEL, title: 'どれが使える？', text: `${offs}のブレーカーが「切」です。居間のスイッチは「入」。使えるのはどれ？（線をたどって、どの回路につながっているか見よう）`, parts, wires, rules: true, colors: true,
+      choices: ['居間の電灯だけ', '台所のコンセントだけ', '両方使える', '両方使えない'], answer: ans,
+      explain: `居間の電灯は回路${a}、台所のコンセントは回路${b}につながっています。ブレーカーが「切」の回路の器具だけが止まり、ほかの回路はそのまま使えます。`, goal: {} });
+  },
+  trip() {
+    const [a, b] = shuffle([1, 2]);
+    const parts = [...panelParts(), ...placeRoom([{ id: 'R1', type: 'lamp', name: '居間の電灯' }, { id: 's1', type: 'switch', name: '居間のスイッチ', on: true }, { id: 'O1', type: 'outlet', name: '台所のコンセント' }])];
+    const wires = [...lampSol(a, 's1', 'R1'), ...outSol(b, 'O1'), W('O1.L', 'O1.W', 'n')].map(w => Object.assign(w, { fixed: true }));
+    return mk({ kind: 'quiz', hide: true, panel: PANEL, title: 'ショートしたら？', text: '台所のコンセントのところで、黒と白がふれてショートしました（青い線）。落ちるブレーカーはどれ？', parts, wires, rules: false, colors: true,
+      choices: ['回路1だけ', '回路2だけ', '両方とも'], answer: b - 1,
+      explain: `台所のコンセントは回路${b}につながっているので、落ちるのは回路${b}のブレーカーだけ。回路${a}の居間の電灯は点いたままです。回路を分けておくと、困るのは1つの部屋だけですみます。`, goal: {} });
+  }
+};
+
 export const CHAPTERS = [
   { no: 1, title: '電気の輪', sub: '電池と豆電球', gens: ch1, practice: ['build1', 'build1b', 'build2', 'quiz', 'build1', 'quiz'], test: ['build1', 'build2', 'quiz', 'quiz', 'build1b'] },
   { no: 2, title: 'スイッチ', sub: '輪を切ったりつないだり', gens: ch2, practice: ['one', 'quiz', 'both', 'each', 'and', 'or', 'quiz'], test: ['one', 'both', 'each', 'quiz', 'or'] },
   { no: 3, title: '家の電気 100V', sub: '黒で行って白でもどる', gens: ch3, practice: ['outlet', 'lamp', 'quiz', 'room', 'two1', 'quiz', 'two2'], test: ['lamp', 'room', 'quiz', 'two2', 'quiz'] },
   { no: 4, title: '部屋の配線', sub: '単線図を見て、ボックスでつなぐ', gens: ch4, practice: ['one', 'order', 'outlet', 'count', 'two1', 'two2', 'order', 'full', 'count'], test: ['outlet', 'order', 'two1', 'count', 'two2'] },
-  { no: 5, title: '3路スイッチ', sub: '階段の上と下で切りかえる', gens: ch5, practice: ['trav', 'terms', 'state', 'full', 'works', 'trav', 'state', 'box', 'works', 'full', 'boxOut'], test: ['trav', 'state', 'full', 'works', 'box'] }
+  { no: 5, title: '3路スイッチ', sub: '階段の上と下で切りかえる', gens: ch5, practice: ['trav', 'terms', 'state', 'full', 'works', 'trav', 'state', 'box', 'works', 'full', 'boxOut'], test: ['trav', 'state', 'full', 'works', 'box'] },
+  { no: 6, title: '分電盤', sub: '部屋ごとに回路を分ける', gens: ch6, practice: ['lamp', 'amp1', 'which', 'outlets', 'amps', 'room2', 'trip', 'amps', 'lamp', 'which', 'room2'], test: ['lamp', 'amps', 'which', 'room2', 'trip'] }
 ];
 
 // 練習の次の問題（前と同じ配置が続かないように）

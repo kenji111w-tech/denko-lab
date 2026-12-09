@@ -1,6 +1,6 @@
 // 練習問題がすべて解けるか、クイズの答えが計算と合うかを確かめる（node tests/test_gen.mjs）
 import { CHAPTERS } from '../js/gen.js';
-import { solve, check } from '../js/sim.js';
+import { solve, check, tripBreaker } from '../js/sim.js';
 let n = 0, bad = 0;
 // 3路の答えを、check と別のやり方で確かめる：4通り全部で、どちらを切りかえても点く・消えるが入れかわるか
 const toggles = (parts, wires) => { const L = (a, b) => !!solve(parts, wires, { s1: a, s2: b }).lit.R1;
@@ -21,6 +21,12 @@ for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0
     if (C.no === 2) got = on.short ? 2 : on.lit.L1 ? 0 : 1;
     if (C.no === 3) { const r = check(p.parts, p.wires, { R1: 's1' }, true); const k = r.ok ? 'ok' : r.problems[0].kind; got = { ok: 0, swOnWhite: 1, lampW: 2, whiteMisuse: 3 }[k]; }
     if (C.no === 4) { if (p.title.includes('白い線')) { const n = 1 + p.parts.filter(q => q.type === 'lamp' || q.type === 'outlet').length; got = p.choices.indexOf(n + '本'); } else got = p.answer; }
+    if (C.no === 6) {
+      if (p.title === 'ブレーカーは落ちる？') { const w = [...p.text.matchAll(/(\d+)W/g)].reduce((a, m) => a + +m[1], 0); got = w / 100 > 20 ? 1 : 0; }
+      else if (p.title === '何A流れる？') { const w = +p.text.match(/(\d+)W/)[1]; got = p.choices.indexOf(w / 100 + 'A'); }
+      else if (p.title === 'どれが使える？') { const on = Object.fromEntries(p.parts.filter(q => q.on != null).map(q => [q.id, !!q.on])); const r = solve(p.parts, p.wires, on); got = r.lit.R1 && r.lit.O1 ? 2 : r.lit.R1 ? 0 : r.lit.O1 ? 1 : 3; }
+      else if (p.title === 'ショートしたら？') { const on = { B1: true, B2: true, s1: true }; got = { B1: 0, B2: 1 }[tripBreaker(p.parts, p.wires, on)]; }
+    }
     if (C.no === 5) {
       if (p.title === '今、電灯は？') { const on = Object.fromEntries(p.parts.filter(q => q.type === 'sw3').map(q => [q.id, !!q.on])); got = solve(p.parts, p.wires, on).lit.R1 ? 0 : 1; }
       else if (p.title === 'この配線は働く？') got = toggles(p.parts, p.wires) ? 0 : 1;
