@@ -1,5 +1,5 @@
 // 練習問題がすべて解けるか、クイズの答えが計算と合うかを確かめる（node tests/test_gen.mjs）
-import { CHAPTERS } from '../js/gen.js';
+import { CHAPTERS, ROOMS } from '../js/gen.js';
 import { solve, check, tripBreaker } from '../js/sim.js';
 let n = 0, bad = 0;
 // 3路の答えを、check と別のやり方で確かめる：4通り全部で、どちらを切りかえても点く・消えるが入れかわるか
@@ -21,6 +21,7 @@ for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0
     if (C.no === 2) got = on.short ? 2 : on.lit.L1 ? 0 : 1;
     if (C.no === 3) { const r = check(p.parts, p.wires, { R1: 's1' }, true); const k = r.ok ? 'ok' : r.problems[0].kind; got = { ok: 0, swOnWhite: 1, lampW: 2, whiteMisuse: 3 }[k]; }
     if (C.no === 4) { if (p.title.includes('白い線')) { const n = 1 + p.parts.filter(q => q.type === 'lamp' || q.type === 'outlet').length; got = p.choices.indexOf(n + '本'); } else got = p.answer; }
+    if (C.no === 7) { const k = +p.text.match(/回路(\d)/)[1]; const names = Object.values(ROOMS).filter(r => r.circuit === k).map(r => r.name); got = p.choices.findIndex(c => names.every(n => c.includes(n)) && !Object.values(ROOMS).some(r => r.circuit !== k && c.includes(r.name))); }
     if (C.no === 6) {
       if (p.title === 'ブレーカーは落ちる？') { const w = [...p.text.matchAll(/(\d+)W/g)].reduce((a, m) => a + +m[1], 0); got = w / 100 > 20 ? 1 : 0; }
       else if (p.title === '何A流れる？') { const w = +p.text.match(/(\d+)W/)[1]; got = p.choices.indexOf(w / 100 + 'A'); }

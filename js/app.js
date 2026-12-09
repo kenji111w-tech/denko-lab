@@ -1,13 +1,13 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { CHAPTERS, nextProblem, APPLIANCES } from './gen.js';
-import { check, PARTS } from './sim.js';
+import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb } from './gen.js';
+import { check, PARTS, solve } from './sim.js';
 import { createBoard } from './board.js';
 import { LESSONS, WORDS } from './content.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
-const FUTURE = [['家一軒', '自分で配線して全部の電灯を点ける'], ['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
+const FUTURE = [['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
 
 let save = load();
 function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
@@ -19,7 +19,7 @@ applySize();
 
 function h(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
-  for (const k in attrs) { if (k === 'on') Object.entries(attrs.on).forEach(([ev, f]) => e.addEventListener(ev, f)); else if (k === 'cls') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+  for (const k in attrs) { if (k === 'on') Object.entries(attrs.on).forEach(([ev, f]) => e.addEventListener(ev, f)); else if (k === 'cls') e.className = attrs[k]; else if (attrs[k] != null) e.setAttribute(k, attrs[k]); }
   kids.flat().forEach(c => e.append(c instanceof Node ? c : document.createTextNode(c)));
   return e;
 }
@@ -82,6 +82,7 @@ function chapter(n) {
     h('p', { cls: 'guide' }, C.sub),
     h('button', { cls: 'step' + (s.lesson ? ' done' : ''), on: { click: () => lesson(n, 0) } }, h('b', {}, '① 見てさわる'), h('small', {}, s.lesson ? 'みおわった' : 'まずはここから')),
     h('button', { cls: 'step', on: { click: () => practice(n, 0, null) } }, h('b', {}, '② 練習'), h('small', {}, `何問でも。いままでに ${s.solved} 問正解`)),
+    C.house ? h('button', { cls: 'step house-step', on: { click: () => house() } }, h('b', {}, '★ 家一軒を配線する'), h('small', {}, `4部屋を配線して、家じゅうを点ける（${houseDone()}/4部屋 完成）`)) : '',
     h('button', { cls: 'step' + (s.passed ? ' done' : ''), on: { click: () => test(n) } }, h('b', {}, '③ 確認テスト'), h('small', {}, s.passed ? `合格（${s.best}/5）` : '5問中4問で合格')));
 }
 
@@ -128,6 +129,11 @@ function lesson(n, i) {
         if (step.goal(bd.sim, bd.state) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; }
       });
     } else bd.on(() => wbar.sync());
+  } else if (step.house) {
+    const hs = demoHouse(step.preset);
+    const w = houseWidget(hs, { onChange: () => { if (step.goal(hs) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; } } });
+    body.push(w);
+    if (step.goal) { next.disabled = true; next.className = 'btn'; next.textContent = 'やってみよう'; }
   } else if (step.amps) {
     // 電流の足し算（器具を選ぶと合計の電流がわかる。20Aをこえるとブレーカーが落ちる）
     const w = ampWidget(() => { if (done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; } });
@@ -156,6 +162,79 @@ function ampWidget(onTrip) {
   }
   draw();
   return h('div', { cls: 'amp' }, h('p', { cls: 'amp-head' }, '回路1（20Aのブレーカー）のいくつかのコンセントで、同時に使う器具'), list, meter, info, status, reset);
+}
+
+// ---------- 家一軒 ----------
+// 家の状態：rooms[key] = { prob, wires, done }、sw = { 'living.s1': true }、brk = { main, 1, 2, 3 }
+function newHouse() { const rooms = {}; ROOM_KEYS.forEach(k => { rooms[k] = { prob: roomProb(k), wires: null, done: false }; }); return { rooms, sw: {}, brk: { main: true, 1: true, 2: true, 3: true } }; }
+function demoHouse(preset = {}) {
+  const hs = newHouse();
+  ROOM_KEYS.forEach(k => { const r = hs.rooms[k]; r.wires = r.prob.wires.concat(r.prob.solution); r.done = true; });
+  Object.assign(hs.sw, preset.sw || { 'living.s1': true, 'kitchen.s1': true, 'bedroom.s1': true });
+  return hs;
+}
+const houseDone = () => save.house ? ROOM_KEYS.filter(k => save.house.rooms[k].done).length : 0;
+// 部屋の器具が今どうなっているか（ブレーカーとスイッチの状態から計算）
+function roomState(hs, key) {
+  const r = hs.rooms[key], k = ROOMS[key].circuit;
+  if (!r.done) return null;
+  const s = { ['B' + k]: hs.brk.main && hs.brk[k] };
+  r.prob.parts.forEach(p => { if (p.type === 'switch' || p.type === 'sw3') s[p.id] = !!hs.sw[key + '.' + p.id]; });
+  return solve(r.prob.parts, r.wires, s);
+}
+function houseWidget(hs, opt = {}) {
+  const box = h('div', { cls: 'house' + (opt.still ? ' still' : '') });
+  const draw = () => {
+    box.innerHTML = '';
+    const pb = h('div', { cls: 'hpanel' }, h('span', { cls: 'hpanel-t' }, '分電盤'));
+    [['main', '主幹'], [1, '回路1'], [2, '回路2'], [3, '回路3']].forEach(([id, nm]) => {
+      const on = hs.brk[id];
+      pb.append(h('button', { cls: 'hbrk' + (on ? ' on' : '') + (id === 'main' ? ' main' : ''), 'aria-pressed': String(on), disabled: opt.still ? '' : null, on: { click: () => { hs.brk[id] = !hs.brk[id]; draw(); opt.onChange && opt.onChange(); } } },
+        h('b', {}, nm), h('small', {}, on ? '入' : '切')));
+    });
+    const grid = h('div', { cls: 'hgrid' });
+    ROOM_KEYS.forEach(key => {
+      const R = ROOMS[key], r = hs.rooms[key], st = roomState(hs, key);
+      const card = h('div', { cls: 'hroom r-' + key + (r.done ? ' done' : '') });
+      const lit = st && st.lit.R1;
+      card.append(h('div', { cls: 'hroom-h' }, h('b', {}, R.name), h('span', { cls: 'hcirc c' + R.circuit }, '回路' + R.circuit)));
+      card.append(h('div', { cls: 'hlamp' + (lit ? ' on' : '') + (r.done ? '' : ' none') }, h('span', { cls: 'hbulb', 'aria-hidden': 'true' }), r.done ? (lit ? '点いている' : '消えている') : 'まだ配線していない'));
+      if (r.done) {
+        const row = h('div', { cls: 'hsw' });
+        r.prob.parts.filter(p => p.type === 'switch' || p.type === 'sw3').forEach(p => {
+          const id = key + '.' + p.id, on = !!hs.sw[id];
+          row.append(h('button', { cls: 'hswb' + (on ? ' on' : ''), disabled: opt.still ? '' : null, on: { click: () => { hs.sw[id] = !hs.sw[id]; draw(); opt.onChange && opt.onChange(); } } },
+            p.type === 'sw3' ? `${p.name.slice(0, 2)}の3路 ${on ? '0−3' : '0−1'}` : `スイッチ ${on ? '入' : '切'}`));
+        });
+        const outs = r.prob.parts.filter(p => p.type === 'outlet');
+        if (outs.length) row.append(h('span', { cls: 'hout' + (outs.every(p => st.lit[p.id]) ? ' on' : '') }, 'コンセント' + (outs.length > 1 ? '×' + outs.length : '') + (outs.every(p => st.lit[p.id]) ? ' 使える' : ' 使えない')));
+        card.append(row);
+      }
+      if (opt.onOpen) card.append(h('button', { cls: 'btn ' + (r.done ? 'small' : 'go small'), on: { click: () => opt.onOpen(key) } }, r.done ? '配線をやり直す' : '配線する ›'));
+      grid.append(card);
+    });
+    box.append(h('div', { cls: 'hroof', 'aria-hidden': 'true' }), pb, grid);
+  };
+  draw();
+  return box;
+}
+function house() {
+  if (!save.house) { save.house = newHouse(); store(); }
+  const hs = save.house, nd = houseDone();
+  const all = nd === ROOM_KEYS.length;
+  const msg = all ? h('div', { cls: 'done' }, rich('家じゅう完成！ 分電盤のブレーカーや、部屋のスイッチをさわってみよう。回路を切ると、その回路の部屋だけ止まります。【主幹】を切ると家じゅう止まります。'))
+    : h('p', { cls: 'guide' }, '部屋をえらんで配線しよう。どの部屋も、分電盤から部屋のボックスまでは線が来ています。');
+  screen('家一軒を配線する', () => chapter(7), h('p', { cls: 'counter' }, `${nd} / ${ROOM_KEYS.length} 部屋 完成`), msg,
+    houseWidget(hs, { onOpen: (k) => houseRoom(k), onChange: store }),
+    all ? h('div', { cls: 'actions' }, h('span'), h('button', { cls: 'btn', on: { click: () => { save.house = newHouse(); store(); house(); } } }, '新しい家（配置を変えて）')) : '');
+}
+function houseRoom(key) {
+  const r = save.house.rooms[key], prob = JSON.parse(JSON.stringify(r.prob));
+  const view = problemView(7, prob, {
+    nextLabel: '家にもどる', onNext: house,
+    onResult: (ok, first, bd) => { if (!ok) return; r.wires = bd.state.wires.map(w => ({ id: w.id, a: w.a, b: w.b, color: w.color, fixed: w.fixed })); if (!r.done) cs(7).solved++; r.done = true; store(); }
+  });
+  screen(`家一軒：${ROOMS[key].name}`, house, ...view);
 }
 
 // 線の道具バー：選んだ線をはずす／全部はずす。線があるときだけ出る
@@ -190,6 +269,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   const wrap = [];
   wrap.push(h('div', { cls: 'goal' }, h('b', {}, prob.title), h('p', {}, rich(prob.text))));
   if (prob.tansen) wrap.push(tansen(prob.parts));
+  if (prob.plan) wrap.push(houseWidget(demoHouse(), { still: true }));
   const quiz = prob.kind === 'quiz';
   let bd = null;
   if (!prob.noBoard) {
@@ -200,7 +280,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
   const nextBtn = h('button', { cls: 'btn go', hidden: '', on: { click: onNext } }, nextLabel);
   let tries = 0, hintLv = 0, answered = false;
-  const result = (ok) => { if (answered) return; answered = true; onResult(ok, tries === 1); nextBtn.hidden = false; };
+  const result = (ok) => { if (answered) return; answered = true; onResult(ok, tries === 1, bd); nextBtn.hidden = false; };
   if (quiz) {
     const ch = h('div', { cls: 'choices' });
     prob.choices.forEach((c, k) => ch.append(h('button', { cls: 'btn choice', on: { click: () => {
@@ -271,8 +351,8 @@ function ngText(pr, prob, bd) {
   return 'もう一度見直そう。';
 }
 function okText(prob) {
-  if (prob.box && Object.values(prob.goal).some(e => e.startsWith('x:'))) return '単線図のとおり、ボックスの中でつなげました。白→黒→渡り線→帰り線の順に引くと迷いません。';
-  if (Object.values(prob.goal).some(e => e.startsWith('x:'))) return 'どちらの3路スイッチでも、点く・消えるが入れかわります。電源→3路の0→渡り線（1と3）→もう1つの3路の0→電灯、の道です。';
+  if (prob.box && Object.values(prob.goal).some(e => e.includes('x:'))) return '単線図のとおり、ボックスの中でつなげました。白→黒→渡り線→帰り線の順に引くと迷いません。';
+  if (Object.values(prob.goal).some(e => e.includes('x:'))) return 'どちらの3路スイッチでも、点く・消えるが入れかわります。電源→3路の0→渡り線（1と3）→もう1つの3路の0→電灯、の道です。';
   if (prob.box) return '単線図のとおり、ボックスの中でつなげました。白→黒→帰り線の順に引くと迷いません。';
   if (prob.panel) return '決まりどおりです。その回路のブレーカーを「切」にすると、その部屋だけ電気が止まります。ブレーカーをタップして確かめてみよう。';
   if (prob.rules) return '決まりどおりです。黒でスイッチへ、スイッチから帰り線、白でもどる。';

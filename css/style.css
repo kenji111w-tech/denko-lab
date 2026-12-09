@@ -158,3 +158,26 @@ main { padding:12px 14px; }
 .amp-limit { position:absolute; left:80%; top:0; bottom:0; border-left:3px dashed #1d2430; padding-left:4px; font-size:12px; font-weight:700; line-height:22px; }
 .amp-info { margin:6px 0 2px; font-size:1.05em; font-weight:700; }
 .amp-status { margin:2px 0 8px; } .amp-status.trip { color:var(--ng); font-weight:700; }
+
+/* 第7章 家一軒 */
+.house-step { border-color:#e8820c; }
+.house { background:#fff; border:2px solid var(--line); border-radius:14px; padding:10px; margin:10px 0; position:relative; }
+.hroof { height:34px; margin:-4px 20px 6px; background:linear-gradient(to top right, transparent 49%, #8a5a3c 50%) left/50% 100% no-repeat, linear-gradient(to top left, transparent 49%, #8a5a3c 50%) right/50% 100% no-repeat; opacity:.85; }
+.hpanel { display:flex; flex-wrap:wrap; align-items:center; gap:6px; background:#e9edf2; border:2px solid #9aa6b4; border-radius:10px; padding:6px; margin-bottom:8px; }
+.hpanel-t { font-size:.8em; font-weight:700; color:#5d6b7a; margin-right:2px; }
+.hbrk { display:flex; flex-direction:column; align-items:center; min-width:56px; padding:3px 6px; border:2px solid #5d6b7a; border-radius:8px; background:#fff; line-height:1.3; }
+.hbrk small { font-weight:700; color:#4a5566; } .hbrk.on { border-color:var(--ok); background:#e8f7ee; } .hbrk.on small { color:var(--ok); } .hbrk.main { border-width:3px; }
+.hbrk:disabled, .hswb:disabled { opacity:1; }
+.hgrid { display:grid; grid-template-columns:1fr 1fr; grid-template-areas:"bed st" "liv kit"; gap:6px; }
+.hroom { border:2px solid #cfd6de; border-radius:10px; padding:6px; display:flex; flex-direction:column; gap:4px; font-size:.85em; background:#fafbfc; }
+.r-bedroom { grid-area:bed; } .r-living { grid-area:liv; } .r-kitchen { grid-area:kit; } .r-stairs { grid-area:st; }
+.hroom-h { display:flex; justify-content:space-between; align-items:center; gap:4px; }
+.hcirc { font-size:.8em; font-weight:700; padding:0 6px; border-radius:8px; color:#fff; } .hcirc.c1 { background:#1f5fae; } .hcirc.c2 { background:#b5522a; } .hcirc.c3 { background:#6b4fa8; }
+.hlamp { display:flex; align-items:center; gap:6px; color:#5d6b7a; } .hlamp.on { color:#7a5200; font-weight:700; } .hlamp.none { color:#9aa6b4; }
+.hbulb { width:22px; height:22px; border-radius:50%; background:#dfe4ea; border:2px solid #b8c1cc; flex:none; }
+.hlamp.on .hbulb { background:#ffd84d; border-color:#e8a20c; box-shadow:0 0 12px 4px rgba(255,200,40,.7); } .hlamp.none .hbulb { border-style:dashed; background:none; }
+.hsw { display:flex; flex-wrap:wrap; gap:4px; }
+.hswb { padding:2px 8px; border:2px solid #5d6b7a; border-radius:8px; background:#fff; font-size:.95em; } .hswb.on { border-color:var(--ok); background:#e8f7ee; }
+.hout { padding:2px 6px; border-radius:8px; background:#e7ebf0; color:#5d6b7a; font-size:.9em; } .hout.on { background:#e8f7ee; color:var(--ok); font-weight:700; }
+.btn.small { padding:4px 8px; font-size:.85em; min-height:40px; margin-top:auto; }
+.house.still .hbrk, .house.still .hswb { pointer-events:none; }

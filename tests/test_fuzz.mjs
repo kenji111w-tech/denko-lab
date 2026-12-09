@@ -30,6 +30,15 @@ for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0
       const tog = !anyShort && cs.some(([a, b]) => lit(a, b)) && cs.every(([a, b]) => lit(a, b) !== lit(!a, b) && lit(a, b) !== lit(a, !b));
       if (tog !== check(p.parts, wires, { R1: 'x:s1,s2' }, false).ok) throw new Error('toggle mismatch');
     }
+    if (p.room === 'stairs') {
+      const B = p.parts.find(q => q.type === 'brk').id, w2 = p.wires.concat(wires.slice(0, 5));
+      const L = (b, a, c) => solve(p.parts, w2, { [B]: b, s1: a, s2: c }), cs = [[false, false], [false, true], [true, false], [true, true]];
+      const anyShort = [true, false].some(b => cs.some(([a, c]) => L(b, a, c).short)), lit = (b, a, c) => !!L(b, a, c).lit.R1;
+      const tog = !anyShort && cs.some(([a, c]) => lit(true, a, c)) && cs.every(([a, c]) => !lit(false, a, c) && lit(true, a, c) !== lit(true, !a, c) && lit(true, a, c) !== lit(true, a, !c));
+      if (tog !== check(p.parts, w2, { R1: B + '&&x:s1,s2' }, false).ok) throw new Error('gated toggle mismatch');
+      const sol = p.wires.concat(p.solution);
+      if (!check(p.parts, sol, p.goal, true, { box: true }).ok) throw new Error('stairs solution');
+    }
   } catch (e) { bad++; if (bad < 5) console.log('NG', e.message, JSON.stringify(wires)); }
 }
 console.log(n, 'random wirings,', bad, 'bad'); process.exit(bad ? 1 : 0);

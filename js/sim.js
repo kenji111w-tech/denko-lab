@@ -133,11 +133,18 @@ export function check(parts, wires, goal, rules, opt = {}) {
   for (let ci = 0; ci < combos.length; ci++) {
     const s = combos[ci], r = lit[ci];
     for (const [pid, expr] of Object.entries(goal)) {
-      if (expr.startsWith('x:')) {
-        const T = expr.slice(2).split(',');
+      if (expr.includes('x:')) {
+        // 'B1&&x:s1,s2'：B1 が入のときだけ、s1・s2 で切りかえ。B1 が切なら消えている
+        const terms = expr.split('&&'), T = terms.find(t => t.startsWith('x:')).slice(2).split(','), gates = terms.filter(t => !t.startsWith('x:'));
+        const gOn = (x) => gates.every(g => x[g]);
         // どの向きにしても点かないなら「点かない」と伝える
-        if (!lit.some(l => l[pid])) { problems.push({ kind: 'notlit', pid, sw: {}, bad: { wires: [], parts: [pid] } }); return { ok: false, problems }; }
+        if (!combos.some((x, i) => gOn(x) && lit[i][pid])) { problems.push({ kind: 'notlit', pid, sw: Object.fromEntries(gates.map(g => [g, true])), bad: { wires: [], parts: [pid] } }); return { ok: false, problems }; }
+        if (!gOn(s)) {
+          if (r[pid]) { problems.push({ kind: 'stilllit', pid, sw: s, bad: { wires: [], parts: [pid] } }); return { ok: false, problems }; }
+          continue;
+        }
         for (const k of Object.keys(s)) {
+          if (gates.includes(k)) continue;
           const t = Object.assign({}, s, { [k]: !s[k] }), changed = lit[at[key(t)]][pid] !== r[pid];
           if (changed !== T.includes(k)) { problems.push({ kind: changed ? 'notmine' : 'notoggle', pid, sw: s, swk: k, bad: { wires: [], parts: [pid] } }); return { ok: false, problems }; }
         }
@@ -160,7 +167,7 @@ export function check(parts, wires, goal, rules, opt = {}) {
 // 式は 's1'、's1&&s2'、's1||s2'、'1' だけ（安全のため eval は使わない）
 export function evalExpr(expr, s) {
   if (expr === '1') return true;
-  if (expr.startsWith('x:')) return expr.slice(2).split(',').reduce((v, id) => v !== !!s[id.trim()], false);
+  if (expr.includes('x:')) return expr.split('&&').every(t => t.startsWith('x:') ? t.slice(2).split(',').reduce((v, id) => v !== !!s[id.trim()], false) : !!s[t.trim()]);
   return expr.split('||').some(term => term.split('&&').every(id => !!s[id.trim()]));
 }
 

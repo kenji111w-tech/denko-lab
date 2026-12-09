@@ -206,7 +206,7 @@ export function createBoard(host, prob, opt = {}) {
       E('rect', { x: x + 9, y: y - 10, width: 6, height: 14, rx: 2, class: 'slot' }, g);
       if (live) E('text', { x, y: y - 32, class: 'out-v' }, g).textContent = '100V';
     }
-    if (p.name && p.type !== 'brk') E('text', { x, y: p.type === 'switch' || p.type === 'sw3' ? y + 46 : p.type === 'jb' ? y + 68 : y + 68, class: 'p-name' }, g).textContent = p.name;
+    if (p.name && p.type !== 'brk') E('text', { x, y: p.type === 'switch' || p.type === 'sw3' ? y + 46 : p.type === 'jb' ? y - 58 : y + 68, class: 'p-name' }, g).textContent = p.name;
     if (p.type === 'switch' || p.type === 'sw3') g.style.cursor = st.locked ? 'default' : 'pointer';
   }
 

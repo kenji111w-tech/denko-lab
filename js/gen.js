@@ -398,13 +398,76 @@ const ch6 = {
   }
 };
 
+// ---------- 第7章 家一軒 ----------
+// 部屋ごとの盤面：上に分電盤（その部屋の回路のブレーカーだけ）、まん中に部屋のボックス、まわりに器具
+export const ROOMS = {
+  living: { name: '居間', circuit: 1, devs: () => [{ id: 'R1', type: 'lamp', name: '居間の電灯', sw: 's1', mark: 'イ' }, { id: 's1', type: 'switch', name: '居間のスイッチ', mark: 'イ' }, { id: 'O1', type: 'outlet', name: '居間のコンセント' }],
+    goal: k => ({ R1: `B${k}&&s1`, O1: `B${k}` }), text: 'スイッチで電灯を。コンセントにはいつも電気を。' },
+  stairs: { name: '階段', circuit: 1, devs: () => [{ id: 'R1', type: 'lamp', name: '階段の電灯', mark: 'イ' }, { id: 's1', type: 'sw3', name: '1階の3路', mark: '3' }, { id: 's2', type: 'sw3', name: '2階の3路', mark: '3' }],
+    goal: k => ({ R1: `B${k}&&x:s1,s2` }), text: '1階でも2階でも、電灯を点けたり消したりできるように（3路スイッチ）。' },
+  kitchen: { name: '台所', circuit: 2, devs: () => [{ id: 'R1', type: 'lamp', name: '台所の電灯', sw: 's1', mark: 'ロ' }, { id: 's1', type: 'switch', name: '台所のスイッチ', mark: 'ロ' }, { id: 'O1', type: 'outlet', name: 'コンセント（流し）' }, { id: 'O2', type: 'outlet', name: 'コンセント（棚）' }],
+    goal: k => ({ R1: `B${k}&&s1`, O1: `B${k}`, O2: `B${k}` }), text: 'スイッチで電灯を。コンセント2つにはいつも電気を。' },
+  bedroom: { name: '寝室', circuit: 3, devs: () => [{ id: 'R1', type: 'lamp', name: '寝室の電灯', sw: 's1', mark: 'ハ' }, { id: 's1', type: 'switch', name: '寝室のスイッチ', mark: 'ハ' }, { id: 'O1', type: 'outlet', name: '寝室のコンセント' }],
+    goal: k => ({ R1: `B${k}&&s1`, O1: `B${k}` }), text: 'スイッチで電灯を。コンセントにはいつも電気を。' }
+};
+export const ROOM_KEYS = ['living', 'stairs', 'kitchen', 'bedroom'];
+const RSLOT = [[70, 245], [290, 245], [70, 415], [290, 415]];
+const TP7 = { ac: { L: [-26, 40], N: [26, 40] }, lamp: { W: [-18, 42], C: [18, 42] }, outlet: { W: [-18, 40], L: [18, 40] }, switch: { a: [-50, 0], b: [50, 0] },
+  sw3: { c: [-50, 4], t1: [50, -14], t3: [50, 22] }, brk: { Lo: [-16, 50], No: [16, 50] } };
+// ボックスを通す正しい配線（電源の白・黒、スイッチごとの帰り線、3路の渡り線）。ボックスの点は線が短くなるように選ぶ
+export function roomSolution(parts) {
+  const P = id => parts.find(p => p.id === id), B = parts.find(p => p.type === 'brk'), J = P('J');
+  const pos = t => { const [id, k] = t.split('.'), p = P(id), d = (TP7[p.type] || {})[k] || [0, 0]; return [p.x + (p.flip ? -d[0] : d[0]), p.y + d[1]]; };
+  const lamps = parts.filter(p => p.type === 'lamp'), outs = parts.filter(p => p.type === 'outlet'), sws = parts.filter(p => p.type === 'switch'), s3 = parts.filter(p => p.type === 'sw3');
+  const groups = [
+    { c: 'w', ts: [B.id + '.No', ...lamps.map(p => p.id + '.W'), ...outs.map(p => p.id + '.W')] },
+    { c: 'k', ts: [B.id + '.Lo', ...sws.map(p => p.id + '.a'), ...(s3.length ? [s3[0].id + '.c'] : []), ...outs.map(p => p.id + '.L')] },
+    ...sws.map(p => ({ c: 'r', ts: [p.id + '.b', ...lamps.filter(q => q.sw === p.id).map(q => q.id + '.C')] }))];
+  if (s3.length) groups.push({ c: 'r', ts: [s3[0].id + '.t1', s3[1].id + '.t1'] }, { c: 'r', ts: [s3[0].id + '.t3', s3[1].id + '.t3'] }, { c: 'r', ts: [s3[1].id + '.c', ...lamps.filter(q => !q.sw).map(q => q.id + '.C')] });
+  const keys = Object.keys(JB);
+  const cost = (g, k) => g.ts.reduce((a, t) => { const [x, y] = pos(t); return a + Math.hypot(x - J.x - JB[k][0], y - J.y - JB[k][1]); }, 0);
+  let best = null;
+  const go = (i, used, sum, pick) => {
+    if (best && sum >= best.sum) return;
+    if (i === groups.length) { best = { sum, pick: pick.slice() }; return; }
+    keys.forEach(k => { if (!used.has(k)) { used.add(k); pick.push(k); go(i + 1, used, sum + cost(groups[i], k), pick); pick.pop(); used.delete(k); } });
+  };
+  go(0, new Set(), 0, []);
+  const out = [];
+  groups.forEach((g, i) => g.ts.forEach(t => out.push(Object.assign(W(t, 'J.' + best.pick[i], g.c), t.startsWith(B.id + '.') ? { fixed: true } : {}))));
+  return out;
+}
+export function roomProb(key) {
+  const R = ROOMS[key], k = R.circuit;
+  const devs = R.devs(), s3 = devs.filter(p => p.type === 'sw3'), rest = devs.filter(p => p.type !== 'sw3');
+  if (s3.length) { face(s3, 70, 290, 415); const top = shuffle([0, 1]); rest.forEach((p, i) => { [p.x, p.y] = RSLOT[top[i]]; }); }
+  else { const sl = shuffle(RSLOT); rest.forEach((p, i) => { [p.x, p.y] = sl[i]; }); }
+  const parts = [{ id: 'A', type: 'ac', x: 80, y: 98, hideTerms: true }, { id: 'B' + k, type: 'brk', name: '回路' + k, x: 290, y: 100, on: true },
+    { id: 'J', type: 'jb', name: 'ボックス', x: 180, y: 330 }, ...devs];
+  const all = roomSolution(parts);
+  return mk({ room: key, title: `${R.name}（回路${k}）`, text: `分電盤の回路${k}から、${R.name}のボックスまで線が来ています（黒と白）。${R.text}どの線もボックスを通そう。`,
+    parts, wires: all.filter(w => w.fixed), solution: all.filter(w => !w.fixed), goal: R.goal(k), rules: true, colors: true, box: true, panel: { x: 8, y: 8, w: 344, h: 152 },
+    hints: ['ボックスには、分電盤から黒と白が来ています。① 白をボックスから電灯・コンセントのWへ。② 黒をボックスからスイッチ（3路なら片方の0）とコンセントへ。',
+      s3.length ? '③ 渡り線：3路の1と1、3と3をボックスを通してつなぐ。④ 帰り線：もう片方の3路の0→ボックス→電灯の中心側。' : '③ 帰り線：スイッチのもう片方→ボックス→電灯の中心側。'] });
+}
+const ch7 = {
+  living: () => roomProb('living'), stairs: () => roomProb('stairs'), kitchen: () => roomProb('kitchen'), bedroom: () => roomProb('bedroom'),
+  rooms() {
+    const k = 1 + (Math.random() * 3 | 0);
+    const opts = ['居間と階段', '台所だけ', '寝室だけ', '家じゅう全部'];
+    return mk({ kind: 'quiz', noBoard: true, plan: true, title: 'どの部屋が止まる？', text: `家の図を見よう。回路${k}のブレーカーを切ると、電気が止まる部屋は？`,
+      choices: opts, answer: k - 1, explain: `回路${k}につながっているのは${opts[k - 1]}。ブレーカーを切ると、その回路の部屋だけ止まります。家じゅう全部を止めるのは、主幹のブレーカーです。`, goal: {} });
+  }
+};
+
 export const CHAPTERS = [
   { no: 1, title: '電気の輪', sub: '電池と豆電球', gens: ch1, practice: ['build1', 'build1b', 'build2', 'quiz', 'build1', 'quiz'], test: ['build1', 'build2', 'quiz', 'quiz', 'build1b'] },
   { no: 2, title: 'スイッチ', sub: '輪を切ったりつないだり', gens: ch2, practice: ['one', 'quiz', 'both', 'each', 'and', 'or', 'quiz'], test: ['one', 'both', 'each', 'quiz', 'or'] },
   { no: 3, title: '家の電気 100V', sub: '黒で行って白でもどる', gens: ch3, practice: ['outlet', 'lamp', 'quiz', 'room', 'two1', 'quiz', 'two2'], test: ['lamp', 'room', 'quiz', 'two2', 'quiz'] },
   { no: 4, title: '部屋の配線', sub: '単線図を見て、ボックスでつなぐ', gens: ch4, practice: ['one', 'order', 'outlet', 'count', 'two1', 'two2', 'order', 'full', 'count'], test: ['outlet', 'order', 'two1', 'count', 'two2'] },
   { no: 5, title: '3路スイッチ', sub: '階段の上と下で切りかえる', gens: ch5, practice: ['trav', 'terms', 'state', 'full', 'works', 'trav', 'state', 'box', 'works', 'full', 'boxOut'], test: ['trav', 'state', 'full', 'works', 'box'] },
-  { no: 6, title: '分電盤', sub: '部屋ごとに回路を分ける', gens: ch6, practice: ['lamp', 'amp1', 'which', 'outlets', 'amps', 'room2', 'trip', 'amps', 'lamp', 'which', 'room2'], test: ['lamp', 'amps', 'which', 'room2', 'trip'] }
+  { no: 6, title: '分電盤', sub: '部屋ごとに回路を分ける', gens: ch6, practice: ['lamp', 'amp1', 'which', 'outlets', 'amps', 'room2', 'trip', 'amps', 'lamp', 'which', 'room2'], test: ['lamp', 'amps', 'which', 'room2', 'trip'] },
+  { no: 7, title: '家一軒', sub: '部屋ごとに配線して、家じゅうを点ける', gens: ch7, house: true, practice: ['living', 'rooms', 'bedroom', 'kitchen', 'stairs', 'rooms'], test: ['living', 'rooms', 'kitchen', 'stairs', 'bedroom'] }
 ];
 
 // 練習の次の問題（前と同じ配置が続かないように）
