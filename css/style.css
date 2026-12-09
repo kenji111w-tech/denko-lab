@@ -116,3 +116,4 @@ main { padding:12px 14px; }
 .p-name { font-size:13px; text-anchor:middle; fill:#4a5566; font-weight:700; pointer-events:none; }
 .part.bad .glass, .part.bad .sw-body, .part.bad .out-body { stroke:var(--ng); stroke-width:4; }
 .short-bar { fill:#e0332a; } .short-txt { fill:#fff; font-size:16px; text-anchor:middle; font-weight:700; }
+.wirebar span { font-size:.85rem; line-height:1.4; }

@@ -90,7 +90,7 @@ export function createBoard(host, prob, opt = {}) {
       if (!r.short && Math.abs(I) > 0.02) E('path', { d, class: 'w-flow' + (I < 0 ? ' rev' : '') }, g);
       if (w.broken) { const [x1, y1] = tpos(w.a), [x2, y2] = tpos(w.b); E('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + 30, class: 'w-break' }, g).textContent = '×'; }
     });
-    if (st.ghost) st.ghost.forEach((w, i) => E('path', { d: wirePath(w, 0), class: 'ghost', stroke: WCOLOR[w.color || 'n'] }, ghostG));
+    if (st.ghost) st.ghost.forEach((w, i) => E('path', { d: wirePath(w, 0), class: 'ghost', stroke: w.color === 'w' ? '#8a8a8a' : WCOLOR[w.color || 'n'] }, ghostG));
     // 部品
     st.parts.forEach(p => drawPart(p, r));
     // 端子
@@ -196,7 +196,7 @@ export function createBoard(host, prob, opt = {}) {
     get state() { return st; },
     get sim() { return st.last; },
     on(f) { listeners.push(f); },
-    setColor(c) { st.color = c; },
+    setColor(c) { st.color = c; const w = st.wires.find(x => x.id === st.selWire); if (w && !w.fixed) { w.color = c; st.marks = null; render(); emit(); } },
     removeSelected() { st.wires = st.wires.filter(w => w.id !== st.selWire); st.selWire = null; st.marks = null; render(); emit(); },
     clearUser() { st.wires = st.wires.filter(w => w.fixed); st.sel = st.selWire = null; st.marks = null; st.ghost = null; render(); emit(); },
     mark(m) { st.marks = m; render(); },

@@ -113,7 +113,7 @@ function lesson(n, i) {
 
 // 線を選んだときの「はずす」バー
 function wireBar(bd) {
-  const bar = h('div', { cls: 'wirebar', hidden: '' }, h('span', {}, '線を選びました'), h('button', { cls: 'btn danger', on: { click: () => bd.removeSelected() } }, 'この線をはずす'));
+  const bar = h('div', { cls: 'wirebar', hidden: '' }, h('span', {}, bd.state.color !== 'n' ? '線を選びました。色ボタンで色も変えられます' : '線を選びました'), h('button', { cls: 'btn danger', on: { click: () => bd.removeSelected() } }, 'この線をはずす'));
   bar.sync = () => { bar.hidden = !bd.state.selWire; };
   return bar;
 }
