@@ -1,0 +1,210 @@
+// 盤面（配線する所）の表示と操作
+import { PARTS, solve, tid } from './sim.js';
+
+const NS = 'http://www.w3.org/2000/svg';
+const VW = 360;
+// 部品ごとの端子の位置（部品の中心からのずれ）
+const TPOS = {
+  battery: { n: [-58, 0], p: [58, 0] },
+  bulb: { a: [-16, 40], b: [16, 40] },
+  lamp: { W: [-18, 42], C: [18, 42] },
+  switch: { a: [-50, 0], b: [50, 0] },
+  ac: { L: [-26, 40], N: [26, 40] },
+  outlet: { W: [-18, 40], L: [18, 40] }
+};
+// 端子の名前と、書く位置（端子からのずれ・寄せ方）
+export const TLABEL = { 'battery.p': ['＋', 16, 7, 'start'], 'battery.n': ['−', -16, 7, 'end'], 'lamp.W': ['W', -15, 6, 'end'], 'lamp.C': ['中心', 15, 6, 'start'],
+  'outlet.W': ['W', -15, 6, 'end'], 'ac.L': ['黒', -15, 6, 'end'], 'ac.N': ['白', 15, 6, 'start'] };
+export const WCOLOR = { k: '#1b1b1b', w: '#ffffff', r: '#d23a2f', n: '#2a6db5' };
+
+function E(tag, attrs, parent) {
+  const e = document.createElementNS(NS, tag);
+  for (const k in attrs) e.setAttribute(k, attrs[k]);
+  if (parent) parent.appendChild(e);
+  return e;
+}
+
+export function createBoard(host, prob, opt = {}) {
+  const st = {
+    parts: prob.parts.map(p => Object.assign({ on: false }, p)),
+    wires: prob.wires.map(w => Object.assign({}, w)),
+    sel: null, selWire: null, color: prob.colors ? 'k' : 'n',
+    locked: !!opt.locked, editable: opt.editable !== false, marks: null, ghost: null, uid: 0, hide: !!opt.hideSim
+  };
+  const VH = Math.max(240, Math.max(...prob.parts.map(p => p.y)) + 90);
+  const svg = E('svg', { viewBox: `0 0 ${VW} ${VH}`, class: 'board', role: 'img', 'aria-label': '配線の盤面' });
+  host.innerHTML = ''; host.appendChild(svg);
+  const listeners = [];
+  const emit = () => listeners.forEach(f => f());
+
+  const tpos = (t) => { const [pid, tn] = t.split('.'); const p = st.parts.find(q => q.id === pid); const d = TPOS[p.type][tn]; return [p.x + d[0], p.y + d[1]]; };
+  const allTerms = () => st.parts.flatMap(p => PARTS[p.type].terms.map(t => tid(p.id, t)));
+
+  // 部品の外枠（線がなるべく部品の上を通らないように使う）
+  const BOX = { battery: [-46, -22, 100, 44], bulb: [-26, -38, 52, 70], lamp: [-30, -40, 60, 74], switch: [-40, -40, 80, 84], ac: [-62, -32, 124, 56], outlet: [-32, -26, 64, 50] };
+  function crossCount(x1, y1, cx, cy, x2, y2, ends) {
+    let n = 0;
+    const terms = allTerms().filter(t => !ends.includes(t)).map(tpos);
+    for (let i = 2; i <= 18; i++) {
+      const t = i / 20, x = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2, y = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2;
+      if (x < 6 || x > VW - 6 || y < 6 || y > VH - 6) n += 2;
+      terms.forEach(([tx, ty]) => { if (Math.hypot(tx - x, ty - y) < 16) n += 3; });
+      st.parts.forEach(p => { const b = BOX[p.type]; if (x > p.x + b[0] && x < p.x + b[0] + b[2] && y > p.y + b[1] && y < p.y + b[1] + b[3]) n++; });
+    }
+    return n;
+  }
+  const pathCache = {};
+  function wirePath(w, k) {
+    const [x1, y1] = tpos(w.a), [x2, y2] = tpos(w.b);
+    const key = [x1, y1, x2, y2, k].join(',');
+    if (pathCache[key]) return pathCache[key];
+    const mx = (x1 + x2) / 2, my = (y1 + y2) / 2, d = Math.hypot(x2 - x1, y2 - y1) || 1;
+    const nx = -(y2 - y1) / d, ny = (x2 - x1) / d;
+    let best = null;
+    [0, 30, -30, 60, -60, 95, -95, 130, -130].forEach((o, i) => {
+      const off = o + (o >= 0 ? 1 : -1) * k * 14;
+      const cx = mx + nx * off, cy = my + ny * off + 10;
+      const sc = crossCount(x1, y1, cx, cy, x2, y2, [w.a, w.b]) * 10 + i;
+      if (!best || sc < best.sc) best = { sc, cx, cy };
+    });
+    return pathCache[key] = `M${x1} ${y1} Q${best.cx.toFixed(1)} ${best.cy.toFixed(1)} ${x2} ${y2}`;
+  }
+
+  function sim() { if (st.hide) return { short: false, V: {}, I: {}, wireI: {}, lit: {} }; const sw = {}; st.parts.forEach(p => { if (PARTS[p.type].sw) sw[p.id] = p.on; }); return solve(st.parts, st.wires, sw); }
+
+  function render() {
+    const r = sim();
+    svg.innerHTML = '';
+    E('rect', { x: 0, y: 0, width: VW, height: VH, rx: 14, class: 'bd-bg' }, svg);
+    // 線（同じ2端子の線は少しずらす）
+    const seen = {};
+    const gW = E('g', {}, svg);
+    const ghostG = E('g', {}, svg);
+    st.wires.forEach(w => {
+      const key = [w.a, w.b].sort().join('|'); const k = seen[key] = (seen[key] ?? -1) + 1;
+      const d = wirePath(w, k), g = E('g', { class: 'wire' + (w.fixed ? ' fixed' : '') + (st.selWire === w.id ? ' sel' : '') + (st.marks && st.marks.wires.includes(w.id) ? ' bad' : ''), 'data-wire': w.id }, gW);
+      E('path', { d, class: 'w-hit' }, g);
+      if (w.color === 'w') E('path', { d, class: 'w-edge' }, g);
+      E('path', { d, class: 'w-core', stroke: WCOLOR[w.color || 'n'] }, g);
+      const I = r.wireI[w.id] || 0;
+      if (!r.short && Math.abs(I) > 0.02) E('path', { d, class: 'w-flow' + (I < 0 ? ' rev' : '') }, g);
+      if (w.broken) { const [x1, y1] = tpos(w.a), [x2, y2] = tpos(w.b); E('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + 30, class: 'w-break' }, g).textContent = '×'; }
+    });
+    if (st.ghost) st.ghost.forEach((w, i) => E('path', { d: wirePath(w, 0), class: 'ghost', stroke: WCOLOR[w.color || 'n'] }, ghostG));
+    // 部品
+    st.parts.forEach(p => drawPart(p, r));
+    // 端子
+    st.parts.forEach(p => PARTS[p.type].terms.forEach(t => {
+      const id = tid(p.id, t), [x, y] = tpos(id);
+      const g = E('g', { class: 'term' + (st.sel === id ? ' sel' : ''), 'data-term': id }, svg);
+      if (st.sel === id) E('circle', { cx: x, cy: y, r: 17, class: 't-ring' }, g);
+      const fill = p.type === 'ac' ? (t === 'L' ? '#1b1b1b' : '#ffffff') : '#d0a53a';
+      E('circle', { cx: x, cy: y, r: 10, fill, class: 't-dot' }, g);
+      const lab = TLABEL[p.type + '.' + t];
+      if (lab) E('text', { x: x + lab[1], y: y + lab[2], 'text-anchor': lab[3], class: 't-lab' + (p.type === 'battery' ? ' big' : '') }, g).textContent = lab[0];
+      if (opt.showLive && r.V[id] != null && r.V[id] > 0.5 && !r.short) E('circle', { cx: x + 11, cy: y - 11, r: 5, class: 'live' }, g);
+    }));
+    if (r.short) {
+      const src = st.parts.find(p => PARTS[p.type].src);
+      E('rect', { x: 8, y: 8, width: VW - 16, height: 44, rx: 10, class: 'short-bar' }, svg);
+      E('text', { x: VW / 2, y: 37, class: 'short-txt' }, svg).textContent = src.type === 'ac' ? 'ショート！ ブレーカーが落ちました' : 'ショート！ 電池が熱くなっています';
+    }
+    st.last = r;
+  }
+
+  function drawPart(p, r) {
+    const g = E('g', { class: 'part p-' + p.type + (st.marks && st.marks.parts.includes(p.id) ? ' bad' : ''), 'data-part': p.id }, svg);
+    const { x, y } = p, on = p.on;
+    if (p.type === 'battery') {
+      E('rect', { x: x - 44, y: y - 20, width: 70, height: 40, rx: 6, class: 'bat-body' }, g);
+      E('rect', { x: x + 26, y: y - 20, width: 18, height: 40, rx: 4, class: 'bat-cap' }, g);
+      E('rect', { x: x + 44, y: y - 7, width: 6, height: 14, rx: 2, class: 'bat-nub' }, g);
+      E('text', { x: x - 10, y: y + 6, class: 'bat-txt' }, g).textContent = '乾電池';
+      if (r.short) E('rect', { x: x - 48, y: y - 24, width: 102, height: 48, rx: 9, class: 'hot' }, g);
+    } else if (p.type === 'bulb' || p.type === 'lamp') {
+      const R = p.type === 'lamp' ? 26 : 22, I = r.I[p.id] || 0, lit = r.lit[p.id] && !r.short;
+      if (lit) E('circle', { cx: x, cy: y - 10, r: R + 10 + 10 * Math.min(1, I), class: 'glow', opacity: 0.35 + 0.5 * Math.min(1, I) }, g);
+      E('circle', { cx: x, cy: y - 10, r: R, class: 'glass' }, g);
+      if (lit) E('circle', { cx: x, cy: y - 10, r: R - 1, class: 'glass-lit', opacity: Math.min(1, 0.25 + I * 0.85) }, g);
+      E('path', { d: `M${x - 8} ${y + 4} L${x - 6} ${y - 14} L${x - 2} ${y - 8} L${x + 2} ${y - 14} L${x + 6} ${y - 8} L${x + 8} ${y + 4}`, class: 'fila' + (lit ? ' on' : '') }, g);
+      E('rect', { x: x - 15, y: y + 12, width: 30, height: 16, rx: 3, class: 'base' }, g);
+      if (p.dead) E('text', { x, y: y - 4, class: 'dead' }, g).textContent = '切れ';
+    } else if (p.type === 'switch') {
+      E('rect', { x: x - 40, y: y - 26, width: 80, height: 52, rx: 10, class: 'sw-body' + (on ? ' on' : '') + (st.locked ? ' locked' : '') }, g);
+      E('circle', { cx: x - 22, cy: y + 4, r: 4, class: 'sw-pin' }, g);
+      E('circle', { cx: x + 22, cy: y + 4, r: 4, class: 'sw-pin' }, g);
+      E('line', on ? { x1: x - 22, y1: y + 4, x2: x + 22, y2: y + 4, class: 'sw-lever' } : { x1: x - 22, y1: y + 4, x2: x + 14, y2: y - 16, class: 'sw-lever' }, g);
+      E('rect', { x: x - 18, y: y - 44, width: 36, height: 22, rx: 11, class: 'sw-badge' + (on ? ' on' : '') }, g);
+      E('text', { x, y: y - 28, class: 'sw-state' + (on ? ' on' : '') }, g).textContent = on ? '入' : '切';
+    } else if (p.type === 'ac') {
+      E('rect', { x: x - 60, y: y - 30, width: 120, height: 52, rx: 10, class: 'ac-body' }, g);
+      E('text', { x, y: y - 6, class: 'ac-txt' }, g).textContent = '家の電源';
+      E('text', { x, y: y + 13, class: 'ac-sub' }, g).textContent = '100V';
+    } else if (p.type === 'outlet') {
+      const live = r.lit[p.id] && !r.short;
+      E('rect', { x: x - 30, y: y - 24, width: 60, height: 46, rx: 9, class: 'out-body' + (live ? ' on' : '') }, g);
+      E('rect', { x: x - 15, y: y - 13, width: 6, height: 18, rx: 2, class: 'slot' }, g);
+      E('rect', { x: x + 9, y: y - 10, width: 6, height: 14, rx: 2, class: 'slot' }, g);
+      if (live) E('text', { x: x + 46, y: y - 2, class: 'out-v' }, g).textContent = '100V';
+    }
+    if (p.name) E('text', { x, y: p.type === 'switch' ? y + 46 : y + 68, class: 'p-name' }, g).textContent = p.name;
+    if (p.type === 'switch') g.style.cursor = st.locked ? 'default' : 'pointer';
+  }
+
+  // ---------- 操作 ----------
+  const toSvg = (e) => { const b = svg.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * VW, (e.clientY - b.top) / b.height * VH]; };
+  const nearTerm = ([x, y]) => { let best = null, bd = 30; allTerms().forEach(t => { const [tx, ty] = tpos(t); const d = Math.hypot(tx - x, ty - y); if (d < bd) { bd = d; best = t; } }); return best; };
+  let down = null, rubber = null;
+  svg.addEventListener('pointerdown', e => {
+    const p = toSvg(e), t = st.editable ? nearTerm(p) : null;
+    down = { p, t, moved: false, target: e.target };
+    if (t) svg.setPointerCapture(e.pointerId);
+  });
+  svg.addEventListener('pointermove', e => {
+    if (!down) return; const p = toSvg(e);
+    if (Math.hypot(p[0] - down.p[0], p[1] - down.p[1]) > 10) down.moved = true;
+    if (down.t && down.moved) {
+      const [x1, y1] = tpos(down.t);
+      if (!rubber) rubber = E('line', { class: 'rubber', stroke: WCOLOR[st.color] }, svg);
+      rubber.setAttribute('x1', x1); rubber.setAttribute('y1', y1); rubber.setAttribute('x2', p[0]); rubber.setAttribute('y2', p[1]);
+    }
+  });
+  svg.addEventListener('pointerup', e => {
+    if (!down) return; const p = toSvg(e), d = down; down = null;
+    if (rubber) { rubber.remove(); rubber = null; }
+    if (d.t && d.moved) { const t2 = nearTerm(p); if (t2 && t2 !== d.t) addWire(d.t, t2); st.sel = null; render(); emit(); return; }
+    if (d.moved) return;
+    if (d.t) { // 端子をタップ
+      st.selWire = null;
+      if (!st.sel) st.sel = d.t; else if (st.sel === d.t) st.sel = null; else { addWire(st.sel, d.t); st.sel = null; }
+      render(); emit(); return;
+    }
+    const wEl = d.target.closest && d.target.closest('[data-wire]');
+    if (wEl && st.editable) { const w = st.wires.find(x => x.id === wEl.dataset.wire); if (w && !w.fixed) { st.selWire = st.selWire === w.id ? null : w.id; st.sel = null; render(); emit(); return; } }
+    const pEl = d.target.closest && d.target.closest('[data-part]');
+    if (pEl) { const pt = st.parts.find(q => q.id === pEl.dataset.part); if (pt.type === 'switch' && !st.locked) { pt.on = !pt.on; st.marks = null; render(); emit(); if (opt.onSwitch) opt.onSwitch(pt); return; } }
+    if (st.sel || st.selWire) { st.sel = null; st.selWire = null; render(); emit(); }
+  });
+  function addWire(a, b) {
+    if (st.wires.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))) return;
+    st.wires.push({ id: 'u' + (++st.uid), a, b, color: st.color });
+    st.marks = null; st.ghost = null;
+  }
+
+  render();
+  return {
+    get state() { return st; },
+    get sim() { return st.last; },
+    on(f) { listeners.push(f); },
+    setColor(c) { st.color = c; },
+    removeSelected() { st.wires = st.wires.filter(w => w.id !== st.selWire); st.selWire = null; st.marks = null; render(); emit(); },
+    clearUser() { st.wires = st.wires.filter(w => w.fixed); st.sel = st.selWire = null; st.marks = null; st.ghost = null; render(); emit(); },
+    mark(m) { st.marks = m; render(); },
+    ghost(ws) { st.ghost = ws; render(); },
+    setSwitches(s) { st.parts.forEach(p => { if (p.id in s) p.on = s[p.id]; }); render(); },
+    lock(v) { st.locked = v; render(); },
+    setEditable(v) { st.editable = v; render(); },
+    reveal() { st.hide = false; render(); },
+    render
+  };
+}

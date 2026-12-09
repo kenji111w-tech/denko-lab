@@ -1,0 +1,252 @@
+// 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
+import { CHAPTERS, nextProblem } from './gen.js';
+import { check } from './sim.js';
+import { createBoard } from './board.js';
+import { LESSONS, WORDS } from './content.js';
+
+const $ = (s, r = document) => r.querySelector(s);
+const app = $('#app');
+const KEY = 'denko-lab-v1';
+const FUTURE = [['部屋の配線', '電灯・スイッチ・コンセントを組み合わせる'], ['3路スイッチ', '階段の上と下で切りかえる'], ['分電盤', '部屋ごとの回路をまとめる'], ['家一軒', '自分で配線して全部の電灯を点ける'], ['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
+
+let save = load();
+function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
+function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } }
+const cs = (n) => save.chap[n] = save.chap[n] || { lesson: false, solved: 0, passed: false, best: 0 };
+const isOpen = (n) => n === 1 || cs(n - 1).passed;
+function applySize() { document.documentElement.classList.toggle('big', !!save.big); }
+applySize();
+
+function h(tag, attrs = {}, ...kids) {
+  const e = document.createElement(tag);
+  for (const k in attrs) { if (k === 'on') Object.entries(attrs.on).forEach(([ev, f]) => e.addEventListener(ev, f)); else if (k === 'cls') e.className = attrs[k]; else e.setAttribute(k, attrs[k]); }
+  kids.flat().forEach(c => e.append(c instanceof Node ? c : document.createTextNode(c)));
+  return e;
+}
+// 【言葉】をタップできる用語にする
+function rich(text) {
+  const frag = document.createDocumentFragment();
+  text.split('\n').forEach((line, i) => {
+    if (i) frag.append(h('br'));
+    line.split(/(【[^】]+】)/).forEach(part => {
+      const m = part.match(/^【(.+)】$/);
+      if (!m) { frag.append(part); return; }
+      const w = WORDS.find(x => x[0].startsWith(m[1]) || x[0].includes(m[1]));
+      frag.append(w ? h('button', { cls: 'term-link', on: { click: () => wordPop(w) } }, m[1]) : h('b', {}, m[1]));
+    });
+  });
+  return frag;
+}
+function wordPop(w) {
+  const ov = h('div', { cls: 'overlay', on: { click: (e) => { if (e.target === ov) ov.remove(); } } },
+    h('div', { cls: 'pop' }, h('h3', {}, w[0]), h('p', {}, w[1]), h('button', { cls: 'btn primary', on: { click: () => ov.remove() } }, 'とじる')));
+  document.body.append(ov);
+}
+function screen(title, back, ...body) {
+  app.innerHTML = '';
+  const head = h('header', { cls: 'top' }, back ? h('button', { cls: 'back', 'aria-label': 'もどる', on: { click: back } }, '‹ もどる') : h('span'), h('h1', {}, title), h('span'));
+  app.append(head, h('main', {}, ...body));
+  window.scrollTo(0, 0);
+}
+
+// ---------- タイトル ----------
+function title() {
+  app.innerHTML = '';
+  const started = Object.keys(save.chap).length > 0;
+  app.append(h('div', { cls: 'title' },
+    h('div', { cls: 'logo', 'aria-hidden': 'true' }, h('span', { cls: 'logo-ring' }), h('span', { cls: 'logo-bulb' })),
+    h('h1', {}, '電気の学校'),
+    h('p', { cls: 'lead' }, 'いちばん小さな「電気の輪」から、家一軒の配線まで。さわって学ぶ配線の練習アプリ。'),
+    h('button', { cls: 'btn primary big', on: { click: map } }, started ? 'つづきから' : 'はじめる'),
+    h('button', { cls: 'btn', on: { click: words } }, 'ことば（用語）'),
+    h('button', { cls: 'btn', on: { click: () => { save.big = !save.big; store(); applySize(); title(); } } }, '文字の大きさ：' + (save.big ? '大きい' : 'ふつう')),
+    h('p', { cls: 'note' }, '非公式の学習アプリです。実際の電気工事は、電気工事士の資格が必要です。')));
+}
+
+// ---------- 章の地図 ----------
+function map() {
+  const list = h('div', { cls: 'chapters' });
+  CHAPTERS.forEach(C => {
+    const s = cs(C.no), open = isOpen(C.no);
+    const badge = s.passed ? h('span', { cls: 'badge ok' }, '合格') : open ? h('span', { cls: 'badge' }, '練習 ' + s.solved + '問') : h('span', { cls: 'badge lock' }, 'まだ');
+    list.append(h('button', { cls: 'chap' + (open ? '' : ' locked'), on: { click: () => open ? chapter(C.no) : null } },
+      h('span', { cls: 'chap-no' }, String(C.no)), h('span', { cls: 'chap-t' }, h('b', {}, C.title), h('small', {}, C.sub)), badge));
+  });
+  FUTURE.forEach((f, i) => list.append(h('div', { cls: 'chap future' }, h('span', { cls: 'chap-no' }, String(CHAPTERS.length + i + 1)), h('span', { cls: 'chap-t' }, h('b', {}, f[0]), h('small', {}, f[1])), h('span', { cls: 'badge lock' }, 'じゅんび中'))));
+  screen('章の地図', title, h('p', { cls: 'guide' }, '上から順に進みます。確認テストに合格すると、次の章が開きます。'), list);
+}
+
+function chapter(n) {
+  const C = CHAPTERS[n - 1], s = cs(n);
+  screen(`第${n}章 ${C.title}`, map,
+    h('p', { cls: 'guide' }, C.sub),
+    h('button', { cls: 'step' + (s.lesson ? ' done' : ''), on: { click: () => lesson(n, 0) } }, h('b', {}, '① 見てさわる'), h('small', {}, s.lesson ? 'みおわった' : 'まずはここから')),
+    h('button', { cls: 'step', on: { click: () => practice(n, 0, null) } }, h('b', {}, '② 練習'), h('small', {}, `何問でも。いままでに ${s.solved} 問正解`)),
+    h('button', { cls: 'step' + (s.passed ? ' done' : ''), on: { click: () => test(n) } }, h('b', {}, '③ 確認テスト'), h('small', {}, s.passed ? `合格（${s.best}/5）` : '5問中4問で合格')));
+}
+
+// ---------- 見てさわる ----------
+function lesson(n, i) {
+  const L = LESSONS[n], step = L[i];
+  const next = h('button', { cls: 'btn primary', on: { click: () => { if (i + 1 < L.length) lesson(n, i + 1); else { cs(n).lesson = true; store(); chapter(n); } } } }, i + 1 < L.length ? 'つぎへ' : '練習へ進む');
+  const msg = h('div', { cls: 'msg' }, rich(step.text));
+  const done = h('div', { cls: 'done', hidden: '' });
+  const dots = h('div', { cls: 'dots' }, L.map((_, k) => h('span', { cls: k === i ? 'on' : '' })));
+  const body = [dots, msg];
+  let bd = null;
+  if (step.parts) {
+    const host = h('div', { cls: 'board-host' }); body.push(host);
+    const prob = { parts: step.parts, wires: step.wires, colors: n === 3 };
+    bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive });
+    const wbar = wireBar(bd); body.push(wbar);
+    if (step.goal) {
+      next.disabled = true; next.textContent = 'やってみよう';
+      bd.on(() => {
+        wbar.sync();
+        if (step.goal(bd.sim, bd.state) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; }
+      });
+    } else bd.on(() => wbar.sync());
+  } else msg.classList.add('summary');
+  body.push(done, h('div', { cls: 'actions' }, i > 0 ? h('button', { cls: 'btn', on: { click: () => lesson(n, i - 1) } }, 'まえへ') : h('span'), next));
+  screen(`第${n}章 見てさわる`, () => chapter(n), ...body);
+}
+
+// 線を選んだときの「はずす」バー
+function wireBar(bd) {
+  const bar = h('div', { cls: 'wirebar', hidden: '' }, h('span', {}, '線を選びました'), h('button', { cls: 'btn danger', on: { click: () => bd.removeSelected() } }, 'この線をはずす'));
+  bar.sync = () => { bar.hidden = !bd.state.selWire; };
+  return bar;
+}
+function colorBar(bd) {
+  const cols = [['k', '黒'], ['w', '白'], ['r', '赤']];
+  const bar = h('div', { cls: 'colors', role: 'radiogroup', 'aria-label': '電線の色' }, h('span', { cls: 'colors-l' }, '電線の色'));
+  cols.forEach(([c, name]) => {
+    const b = h('button', { cls: 'col' + (bd.state.color === c ? ' on' : ''), role: 'radio', 'aria-checked': String(bd.state.color === c), on: { click: () => { bd.setColor(c); bar.querySelectorAll('.col').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', String(x === b)); }); } } },
+      h('span', { cls: 'sw sw-' + c }), name);
+    bar.append(b);
+  });
+  return bar;
+}
+
+// ---------- 練習・テスト共通：1問 ----------
+function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
+  const wrap = [];
+  wrap.push(h('div', { cls: 'goal' }, h('b', {}, prob.title), h('p', {}, prob.text)));
+  const host = h('div', { cls: 'board-host' }); wrap.push(host);
+  const quiz = prob.kind === 'quiz';
+  const bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: n === 3, hideSim: quiz && prob.hide });
+  window.__cur = { prob, bd }; // 自動テスト用
+  const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
+  const nextBtn = h('button', { cls: 'btn primary', hidden: '', on: { click: onNext } }, nextLabel);
+  let tries = 0, hintLv = 0, answered = false;
+  const result = (ok) => { if (answered) return; answered = true; onResult(ok, tries === 1); nextBtn.hidden = false; };
+  if (quiz) {
+    const ch = h('div', { cls: 'choices' });
+    prob.choices.forEach((c, k) => ch.append(h('button', { cls: 'btn choice', on: { click: () => {
+      if (answered) return; tries = 1;
+      ch.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('right', j === prob.answer); b.classList.toggle('wrong', j === k && k !== prob.answer); b.disabled = true; });
+      fb.hidden = false; fb.className = 'feedback ' + (k === prob.answer ? 'ok' : 'ng'); fb.innerHTML = '';
+      fb.append(h('b', {}, k === prob.answer ? '正解！' : 'ざんねん。答えは「' + prob.choices[prob.answer] + '」'), h('p', {}, prob.explain), prob.parts.some(p => p.type === 'switch') ? h('p', { cls: 'small' }, 'スイッチをタップして、ためしてみよう。') : '');
+      bd.reveal(); bd.lock(false); result(k === prob.answer);
+    } } }, c)));
+    wrap.push(ch, fb, h('div', { cls: 'actions' }, h('span'), nextBtn));
+    return wrap;
+  }
+  const wbar = wireBar(bd);
+  bd.on(() => { wbar.sync(); if (!answered && !fb.hidden && fb.classList.contains('ng')) { fb.hidden = true; } });
+  if (prob.colors) wrap.push(colorBar(bd));
+  wrap.push(wbar);
+  const hintBtn = h('button', { cls: 'btn', on: { click: () => {
+    hintLv++;
+    fb.hidden = false; fb.className = 'feedback hint'; fb.innerHTML = '';
+    if (hintLv <= 2) fb.append(h('b', {}, `ヒント ${hintLv}`), h('p', {}, prob.hints[hintLv - 1]));
+    else { fb.append(h('b', {}, 'ヒント 3'), h('p', {}, '点線が、正しいつなぎ方の一例です。同じようにつないでみよう。')); bd.ghost(prob.solution); }
+    if (hintLv >= 3) hintBtn.disabled = true;
+  } } }, 'ヒント');
+  if (testMode) hintBtn.hidden = true;
+  const checkBtn = h('button', { cls: 'btn primary', on: { click: () => {
+    if (answered && !testMode) return;
+    tries++;
+    const st = bd.state, r = check(st.parts, st.wires, prob.goal, prob.rules);
+    fb.hidden = false; fb.innerHTML = '';
+    if (r.ok) {
+      fb.className = 'feedback ok';
+      fb.append(h('b', {}, '正解！'), h('p', {}, okText(prob)), prob.parts.some(p => p.type === 'switch') ? h('p', { cls: 'small' }, 'スイッチをタップして、点いたり消えたりするのを確かめてみよう。') : '');
+      bd.mark(null); bd.ghost(null); result(true); checkBtn.hidden = true; hintBtn.hidden = true;
+    } else {
+      const pr = r.problems[0];
+      fb.className = 'feedback ng';
+      fb.append(h('b', {}, 'もう少し！'), h('p', {}, ngText(pr, prob, bd)));
+      if (pr.sw) bd.setSwitches(pr.sw);
+      bd.mark(pr.bad);
+      if (testMode) { result(false); checkBtn.hidden = true; fb.append(h('p', { cls: 'small' }, 'テストなので、この問題はここまで。練習でもう一度ためそう。')); }
+    }
+  } } }, '確かめる');
+  wrap.push(fb, h('div', { cls: 'actions' }, hintBtn, checkBtn, nextBtn));
+  return wrap;
+}
+
+const swName = (bd, id) => (bd.state.parts.find(p => p.id === id) || {}).name || 'スイッチ';
+const pName = (bd, id) => (bd.state.parts.find(p => p.id === id) || {}).name || '器具';
+function swDesc(bd, sw) { const k = Object.keys(sw); return k.length ? k.map(id => `${swName(bd, id)}が「${sw[id] ? '入' : '切'}」`).join('、') + 'のとき、' : ''; }
+function ngText(pr, prob, bd) {
+  const ac = prob.parts.some(p => p.type === 'ac');
+  switch (pr.kind) {
+    case 'short': return (ac ? 'ショートしています。黒と白が、器具を通らずにつながっています。' : 'ショートしています。＋と−が、豆電球を通らずにつながっています。') + (Object.keys(pr.sw).length ? swDesc(bd, pr.sw).replace(/のとき、$/, 'にすると起きます。') : '') + '赤く光っている線がその近道です。';
+    case 'notlit': return swDesc(bd, pr.sw) + `${pName(bd, pr.pid)}が${prob.parts.find(p => p.id === pr.pid).type === 'outlet' ? '使えるはず' : '光るはず'}ですが、そうなっていません。電源から出て、もどってくる輪になっているかな。`;
+    case 'stilllit': return swDesc(bd, pr.sw) + `${pName(bd, pr.pid)}は消えるはずですが、光っています。スイッチが輪の途中に入っているかな。`;
+    case 'swOnWhite': return 'スイッチが白（もどる側）に入っています。電灯は点いたり消えたりしますが、スイッチを切っても電灯まで電気が来ています（赤く光る線）。スイッチは黒の側に入れます。';
+    case 'lampW': return '電灯の受金側（W）に白がつながっていません。受金は電球をねじこむ金具なので、白（もどる側）をつなぎます。';
+    case 'outletW': return 'コンセントのWに白がつながっていません。Wは「白をつなぐ」印です。';
+    case 'whiteMisuse': return '白い電線を、電気を送る側（黒の側）や帰り線に使っています。白は「もどる側」の目じるしなので、そこにだけ使います。線をはずして、色を選び直そう。';
+    case 'needWhite': return 'もどる側（電源の白につながる線）は、白い電線にします。';
+    case 'needBlack': return '電源の黒から出る線は、黒い電線にします。';
+  }
+  return 'もう一度見直そう。';
+}
+function okText(prob) {
+  if (prob.rules) return '決まりどおりです。黒でスイッチへ、スイッチから帰り線、白でもどる。';
+  if (Object.values(prob.goal).some(e => e.includes('&&'))) return '1本道（直列）なので、両方「入」のときだけ輪がつながります。';
+  if (Object.values(prob.goal).some(e => e.includes('||'))) return '分かれ道（並列）なので、どちらの道を通っても電気が流れます。';
+  return '電気が＋から出て、−へもどる輪ができました。';
+}
+
+// ---------- 練習 ----------
+function practice(n, i, last) {
+  const prob = nextProblem(n, i, last);
+  const view = problemView(n, prob, {
+    nextLabel: 'つぎの問題', onNext: () => practice(n, i + 1, prob),
+    onResult: (ok) => { if (!ok) return; cs(n).solved++; store(); counter.textContent = `正解した数：${cs(n).solved}`; }
+  });
+  const counter = h('p', { cls: 'counter' }, `正解した数：${cs(n).solved}`);
+  screen(`第${n}章 練習`, () => chapter(n), counter, ...view);
+}
+
+// ---------- 確認テスト ----------
+function test(n) {
+  const C = CHAPTERS[n - 1], names = C.test.slice();
+  let k = 0, score = 0, last = null;
+  const one = () => {
+    const prob = C.gens[names[k]](); last = prob;
+    const view = problemView(n, prob, {
+      testMode: true, nextLabel: k + 1 < names.length ? 'つぎの問題' : '結果を見る',
+      onNext: () => { k++; if (k < names.length) one(); else end(); },
+      onResult: (ok, first) => { if (ok && first) score++; }
+    });
+    screen(`第${n}章 確認テスト ${k + 1}/${names.length}`, () => chapter(n), h('p', { cls: 'counter' }, '確かめるのは1回だけ。ヒントはありません。'), ...view);
+  };
+  const end = () => {
+    const pass = score >= 4, s = cs(n);
+    if (pass) s.passed = true; s.best = Math.max(s.best, score); store();
+    screen(`第${n}章 確認テスト`, () => chapter(n), h('div', { cls: 'result ' + (pass ? 'ok' : 'ng') }, h('p', { cls: 'score' }, `${score} / ${names.length}`), h('p', {}, pass ? (n < CHAPTERS.length ? '合格！ 次の章が開きました。' : '合格！ 第1版の章はここまでです。次の章は準備中です。') : 'あと少し。練習してから、もう一度ためそう。')),
+      h('div', { cls: 'actions' }, h('button', { cls: 'btn', on: { click: () => practice(n, 0, null) } }, '練習する'), h('button', { cls: 'btn primary', on: { click: map } }, '章の地図へ')));
+  };
+  one();
+}
+
+// ---------- ことば ----------
+function words() {
+  screen('ことば', title, h('dl', { cls: 'words' }, WORDS.map(w => [h('dt', {}, w[0]), h('dd', {}, w[1])])));
+}
+
+title();
