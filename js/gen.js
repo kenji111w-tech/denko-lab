@@ -525,6 +525,102 @@ const ch8 = {
   }
 };
 
+// ---------- 第9章 故障診断 ----------
+// 原因の一覧（選ぶ答え）
+export const CAUSES = {
+  bulb: '電球が切れている', trip: 'ブレーカーが落ちている（使いすぎ）', black: '黒の線が切れている（ブレーカー→スイッチ）', ret: '帰り線が切れている（スイッチ→電灯）',
+  white: '白の線が切れている（ブレーカー→電灯のW）', sw: 'スイッチがこわれている（入れてもつながらない）', outK: 'コンセントへの黒の線が切れている', outW: 'コンセントへの白の線が切れている',
+  swWhite: 'スイッチが白の側に入っている（配線まちがい）', jb: 'ボックスの中のつなぎ目がゆるんでいる（電灯への線）', sw3: '3路スイッチの「0」と「1」のつなぎまちがい'
+};
+// 症状（🔍でさがす）。words：この症状に当たることば（ゆれも入れる）
+export const SYMPTOMS = [
+  { id: 'lampDead', title: 'スイッチを入れても電灯が点かない', story: 'スイッチを入れても、部屋の電灯が点きません。コンセントは使えます。',
+    words: ['電灯', '照明', 'ライト', 'あかり', '明かり', '電球', '電気', '蛍光灯', 'シーリング', 'つかない', '点かない', '付かない', '点灯しない', 'つきません', '点きません', '暗い', '消えた', '光らない', '入れても', 'でんき', 'でんとう', 'しょうめい', 'でんきゅう', 'くらい', 'きえた'],
+    guide: ['スイッチを「入」にして、ほかの部屋や同じ部屋のコンセントが使えるか見る（ブレーカーは大丈夫か）', '電灯の両側（Wと中心側）の電圧を測る。100Vなら電球があやしい', '0Vなら、電源の側から順に検電器を当てて、どこまで電気が来ているかたどる（ブレーカー→スイッチ→電灯）', '電気が来ている所と来ていない所の間が、切れている所'],
+    faults: ['bulb', 'black', 'ret', 'white', 'sw', 'jb'] },
+  { id: 'outletDead', title: 'コンセントが使えない', story: '部屋のコンセントに差しても、何も動きません。電灯は点きます。',
+    words: ['コンセント', '差込', '差し込み', 'プラグ', '使えない', 'つかえない', '動かない', '電気が来ない', 'こない', '来ない', '充電できない', 'うごかない', 'さしこみ'],
+    guide: ['同じ部屋の電灯が点くか見る（点くならブレーカーは大丈夫）', 'コンセントの2つの端子の間の電圧を測る。0Vならコンセントまでの線があやしい', '検電器を黒の側とWに当てる。黒の側が光らない→黒の線、Wも光る→白の線が切れている'],
+    faults: ['outK', 'outW'] },
+  { id: 'roomDead', title: '部屋の電気が全部止まった', story: 'ドライヤーと電子レンジを同時に使ったら、急に部屋の電灯もコンセントも使えなくなりました。',
+    words: ['全部', 'ぜんぶ', '部屋', '止まった', '停電', '真っ暗', 'まっくら', 'ブレーカー', '落ちた', '落ちる', '切れた', '飛んだ', '使いすぎ', 'ドライヤー', 'レンジ', 'へや', 'おちた', 'ていでん'],
+    guide: ['分電盤を見て、落ちているブレーカーがないか確かめる', '使いすぎなら、使う器具をへらすか別の回路に分けてから、ブレーカーを入れなおす', '入れてもすぐ落ちるなら、ショートのおそれ。器具や配線を調べる'],
+    faults: ['trip'] },
+  { id: 'penOnOff', title: 'スイッチを切っても電灯に電気が来ている', story: '電球を替えようとしてスイッチを切り、念のため検電器を電灯の金具に当てたら、光りました。',
+    words: ['検電器', '切っても', '切ったのに', '光る', '光った', '感電', 'ビリ', 'びりっと', 'しびれ', '電気が来ている', '受金', '口金', 'けんでんき', 'かんでん'],
+    guide: ['スイッチを「切」にして、電灯の中心側とWに検電器を当てる', '切っているのに光るなら、スイッチが白（接地側）に入っている配線まちがい', 'スイッチは黒の側へ、電灯のWには白へつなぎなおす（必ず電源を切って）'],
+    faults: ['swWhite'] },
+  { id: 'threeWay', title: '階段の電灯が片方のスイッチでしか切りかわらない', story: '階段の電灯が、1階のスイッチの向きによっては、2階のスイッチで点けたり消したりできません。',
+    words: ['3路', '三路', '階段', '片方', '2階', '1階', '上と下', '切りかわらない', '効かない', 'きかない', 'かいだん', 'さんろ', '切り替わらない', 'つかない', '片側'],
+    guide: ['3路スイッチの「0」に何がつながっているか見る（0は電源の黒か、電灯への帰り線）', '「1」と「3」は渡り線（スイッチどうし）', '0と1（または3）を取りちがえていないか'],
+    faults: ['sw3'] }
+];
+const FAULT_SYM = { bulb: 'lampDead', black: 'lampDead', ret: 'lampDead', white: 'lampDead', sw: 'lampDead', jb: 'lampDead', outK: 'outletDead', outW: 'outletDead', trip: 'roomDead', swWhite: 'penOnOff', sw3: 'threeWay' };
+const FIX = { bulb: '電球を新しいものに替えます。', trip: '使いすぎの器具をへらす（別の回路のコンセントへ分ける）。それからブレーカーを入れなおします。', black: 'ブレーカーを切り、検電器で電気が来ていないことを確かめてから、黒の線をつなぎなおします。',
+  ret: 'ブレーカーを切ってから、帰り線をつなぎなおします。', white: 'ブレーカーを切ってから、白の線をつなぎなおします。', sw: 'ブレーカーを切ってから、スイッチを新しいものに替えます。',
+  outK: 'ブレーカーを切ってから、コンセントへの黒の線をつなぎなおします。', outW: 'ブレーカーを切ってから、コンセントへの白の線をつなぎなおします。',
+  swWhite: 'ブレーカーを切ってから、スイッチを黒の側に、電灯のWに白が来るようにつなぎなおします。', jb: 'ブレーカーを切ってから、ボックスのつなぎ目を、決まった部品（差込形コネクタやリングスリーブ）でつなぎなおします。',
+  sw3: 'ブレーカーを切ってから、電源の黒を3路スイッチの「0」に、渡り線を「1」と「3」につなぎなおします。' };
+// お手本の調べ方（[やること, 分]）
+const BEST = {
+  bulb: [['スイッチを「入」にする', 0], ['テスター電圧：電灯のWと中心側 → 100V（電灯までは電気が来ている）', 2], ['電球を替えてみる → 点いた', 3]],
+  trip: [['分電盤を見る → 回路1のブレーカーが「落ちた」', 0]],
+  black: [['スイッチを「入」にする', 0], ['検電器：スイッチの黒の側 → 光らない', 1], ['検電器：ブレーカーの黒 → 光る（この間の黒の線が切れている）', 1]],
+  ret: [['スイッチを「入」にする', 0], ['検電器：スイッチの電灯の側 → 光る', 1], ['検電器：電灯の中心側 → 光らない（この間の帰り線が切れている）', 1]],
+  white: [['スイッチを「入」にする', 0], ['検電器：電灯のW → 白なのに光る（白にもどれない）', 1]],
+  sw: [['スイッチを「入」にする', 0], ['テスター電圧：スイッチの両側 → 「入」なのに100V（中がつながっていない）', 2]],
+  outK: [['検電器：コンセントの黒の側 → 光らない', 1], ['検電器：ブレーカーの黒 → 光る（この間の黒の線が切れている）', 1]],
+  outW: [['検電器：コンセントのW → 白なのに光る（白にもどれない）', 1]],
+  swWhite: [['スイッチを「切」にする', 0], ['検電器：電灯の中心側 → 切っているのに光る', 1], ['線を見る：スイッチに白がつながっている', 0]],
+  jb: [['スイッチを「入」にする', 0], ['検電器：ボックスの帰り線の点 → 光る', 1], ['検電器：電灯の中心側 → 光らない（ボックスから電灯の間）', 1]],
+  sw3: [['線を見る：電源の黒が1階の3路の「1」に来ている（「0」には電源か電灯への線）', 0], ['スイッチを切りかえて確かめる', 0]]
+};
+const HINTS = {
+  lampDead: ['まず、電灯のところまで電気が来ているか。スイッチを「入」にして、電灯のWと中心側の間の電圧を測ろう。', '電源の側から順に、検電器を当ててたどろう（ブレーカーの黒 → スイッチの両側 → 電灯の中心側 → 電灯のW）。光る所と光らない所の間が、切れている所。白の側なのに光るなら、白の線が切れている。'],
+  outletDead: ['コンセントの2つの端子に、検電器を1つずつ当ててみよう。', '黒の側が光らないなら黒の線。Wまで光るなら（白なのに！）、白の線が切れていて、白にもどれない。'],
+  roomDead: ['分電盤のブレーカーを見てみよう。', 'ブレーカーが「落ちた」になっている。何をしたあとに落ちたかな（お客さんの話）。'],
+  penOnOff: ['スイッチを「切」にして、電灯の中心側とWに検電器を当ててみよう。', 'スイッチにつながっている線の色を見よう。スイッチは黒の側に入れるはず。'],
+  threeWay: ['3路スイッチの「0」「1」「3」に、それぞれ何がつながっているか見よう。', '「0」は電源の黒か電灯への線、「1」「3」は渡り線。電源の黒はどこに来ている？']
+};
+function diag(fault) {
+  const sym = SYMPTOMS.find(x => x.id === FAULT_SYM[fault]);
+  let parts, wires, panel = PANEL;
+  if (fault === 'sw3') {
+    parts = place3([{ id: 'A', type: 'ac' }, LAMP3(), ...S3()]);
+    wires = [W('A.L', 's1.t1', 'k'), W('s1.c', 's2.t1', 'r'), W('s1.t3', 's2.t3', 'r'), W('s2.c', 'R1.C', 'r'), W('A.N', 'R1.W', 'w')].map(w => Object.assign(w, { fixed: true }));
+    panel = null;
+  } else if (fault === 'jb') {
+    const p = roomProb('living'); parts = p.parts; wires = p.wires.concat(p.solution).map(w => Object.assign(w, { fixed: true }));
+    const w = wires.find(x => x.b === 'R1.C' || x.a === 'R1.C'); w.broken = true; w.hideBreak = true;
+    parts.find(q => q.id === 's1').on = false;
+  } else if (fault === 'swWhite') {
+    parts = base8({ sw: true }).parts;
+    wires = [W('B1.No', 's1.a', 'w'), W('s1.b', 'R1.W', 'r'), W('B1.Lo', 'R1.C', 'k'), ...outSol(1, 'O1')].map(w => Object.assign(w, { fixed: true }));
+  } else {
+    const b = base8({ sw: false }); parts = b.parts; wires = b.wires;
+    const k = { black: 0, ret: 1, white: 2, outK: 3, outW: 4 }[fault];
+    if (k != null) Object.assign(wires[k], { broken: true, hideBreak: true });
+    if (fault === 'bulb') Object.assign(parts.find(q => q.id === 'R1'), { dead: true, hideDead: true });
+    if (fault === 'sw') parts.find(q => q.id === 's1').broken = true;
+    if (fault === 'trip') Object.assign(parts.find(q => q.id === 'B1'), { on: false, trip: true });
+    if (fault === 'outK' || fault === 'outW') parts.find(q => q.id === 's1').on = true;
+  }
+  const causes = shuffle({ jb: ['bulb', 'jb', 'black', 'sw', 'trip'], outK: ['outK', 'outW', 'trip'], outW: ['outK', 'outW', 'trip'], trip: ['trip', 'bulb', 'black', 'sw', 'outK'],
+    swWhite: ['swWhite', 'white', 'bulb', 'sw'], sw3: ['sw3', 'bulb', 'sw', 'trip'] }[fault] || ['bulb', 'black', 'ret', 'white', 'sw', 'trip']);
+  return mk(Object.assign({ kind: 'diag', fault, sym: sym.id, title: sym.title, text: sym.story, parts, wires, panel, rules: false, colors: true, meter: ['pen', 'volt', 'cont'],
+    causes, answer: fault, hints: [...HINTS[sym.id], '答え：' + CAUSES[fault]], fix: FIX[fault], best: BEST[fault], goal: {} }, fault === 'sw3' ? { meter: ['pen', 'volt'] } : {}));
+}
+export const diagFor = (fault) => diag(fault);
+export const FAULTS = Object.keys(FAULT_SYM);
+const ch9 = {
+  lamp: () => diag(pick(['bulb', 'black', 'ret', 'white', 'sw', 'jb'])),
+  outlet: () => diag(pick(['outK', 'outW'])),
+  room: () => diag('trip'),
+  pen: () => diag('swWhite'),
+  three: () => diag('sw3'),
+  any: () => diag(pick(Object.keys(FAULT_SYM)))
+};
+
 export const CHAPTERS = [
   { no: 1, title: '電気の輪', sub: '電池と豆電球', gens: ch1, practice: ['build1', 'build1b', 'build2', 'quiz', 'build1', 'quiz'], test: ['build1', 'build2', 'quiz', 'quiz', 'build1b'] },
   { no: 2, title: 'スイッチ', sub: '輪を切ったりつないだり', gens: ch2, practice: ['one', 'quiz', 'both', 'each', 'and', 'or', 'quiz'], test: ['one', 'both', 'each', 'quiz', 'or'] },
@@ -533,7 +629,8 @@ export const CHAPTERS = [
   { no: 5, title: '3路スイッチ', sub: '階段の上と下で切りかえる', gens: ch5, practice: ['trav', 'terms', 'state', 'full', 'works', 'trav', 'state', 'box', 'works', 'full', 'boxOut'], test: ['trav', 'state', 'full', 'works', 'box'] },
   { no: 6, title: '分電盤', sub: '部屋ごとに回路を分ける', gens: ch6, practice: ['lamp', 'amp1', 'which', 'outlets', 'amps', 'room2', 'trip', 'amps', 'lamp', 'which', 'room2'], test: ['lamp', 'amps', 'which', 'room2', 'trip'] },
   { no: 7, title: '家一軒', sub: '部屋ごとに配線して、家じゅうを点ける', gens: ch7, house: true, practice: ['living', 'rooms', 'bedroom', 'kitchen', 'stairs', 'rooms'], test: ['living', 'rooms', 'kitchen', 'stairs', 'bedroom'] },
-  { no: 8, title: 'テスターと検電器', sub: '測って確かめる', gens: ch8, practice: ['pen', 'tools', 'volt', 'pen', 'cont', 'findBreak', 'volt', 'tools', 'cont', 'findBreak'], test: ['pen', 'volt', 'cont', 'tools', 'findBreak'] }
+  { no: 8, title: 'テスターと検電器', sub: '測って確かめる', gens: ch8, practice: ['pen', 'tools', 'volt', 'pen', 'cont', 'findBreak', 'volt', 'tools', 'cont', 'findBreak'], test: ['pen', 'volt', 'cont', 'tools', 'findBreak'] },
+  { no: 9, title: '故障診断', sub: '症状から原因をさがす（🔍つき）', gens: ch9, search: true, practice: ['lamp', 'outlet', 'lamp', 'room', 'pen', 'lamp', 'three', 'any'], test: ['lamp', 'outlet', 'lamp', 'pen', 'any'] }
 ];
 
 // 練習の次の問題（前と同じ配置が続かないように）

@@ -7,7 +7,7 @@ const toggles = (parts, wires) => { const L = (a, b) => !!solve(parts, wires, { 
   return [[0, 0], [0, 1], [1, 0], [1, 1]].every(([a, b]) => L(!!a, !!b) !== L(!a, !!b) && L(!!a, !!b) !== L(!!a, !b)); };
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.title, JSON.stringify(p.wires)); };
 for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0; k < 300; k++) {
-  const p = C.gens[name](); n++;
+  const p = C.gens[name](); n++; if (p.kind === 'diag') continue;
   // 部品が重ならない
   const pos = p.parts.map(q => q.x + ',' + q.y); if (new Set(pos).size !== pos.length) fail('overlap', p);
   if (p.kind === 'build') {

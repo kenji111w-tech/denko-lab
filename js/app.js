@@ -1,5 +1,5 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb } from './gen.js';
+import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js';
 import { check, PARTS, solve, continuity, penLit, volts } from './sim.js';
 import { createBoard } from './board.js';
 import { LESSONS, WORDS } from './content.js';
@@ -7,7 +7,7 @@ import { LESSONS, WORDS } from './content.js';
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
-const FUTURE = [['故障診断', '症状から原因をさがす（🔍つき）']];
+const FUTURE = [];
 
 let save = load();
 function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
@@ -82,6 +82,7 @@ function chapter(n) {
     h('p', { cls: 'guide' }, C.sub),
     h('button', { cls: 'step' + (s.lesson ? ' done' : ''), on: { click: () => lesson(n, 0) } }, h('b', {}, '① 見てさわる'), h('small', {}, s.lesson ? 'みおわった' : 'まずはここから')),
     h('button', { cls: 'step', on: { click: () => practice(n, 0, null) } }, h('b', {}, '② 練習'), h('small', {}, `何問でも。いままでに ${s.solved} 問正解`)),
+    C.search ? h('button', { cls: 'step house-step', on: { click: () => search('') } }, h('b', {}, '🔍 症状からさがす'), h('small', {}, '「電灯が点かない」などの症状から、どこを見るかがわかる')) : '',
     C.house ? h('button', { cls: 'step house-step', on: { click: () => house() } }, h('b', {}, '★ 家一軒を配線する'), h('small', {}, `4部屋を配線して、家じゅうを点ける（${houseDone()}/4部屋 完成）`)) : '',
     h('button', { cls: 'step' + (s.passed ? ' done' : ''), on: { click: () => test(n) } }, h('b', {}, '③ 確認テスト'), h('small', {}, s.passed ? `合格（${s.best}/5）` : '5問中4問で合格')));
 }
@@ -165,7 +166,7 @@ function ampWidget(onTrip) {
 
 // ---------- 測る道具（検電器・テスター） ----------
 // modes：'pen'（検電器）'volt'（テスターの電圧）'cont'（テスターの導通）。端子をタップして当てる
-const MODE = { pen: '検電器', volt: 'テスター 電圧', cont: 'テスター 導通' };
+const MODE = { pen: '検電器', volt: '電圧（テスター）', cont: '導通（テスター）' };
 function meter(bd, modes, onRead) {
   let mode = modes[0], pts = [];
   const read = h('div', { cls: 'meter-read' }), sub = h('p', { cls: 'meter-sub' });
@@ -191,12 +192,116 @@ function meter(bd, modes, onRead) {
         read.textContent = { wire: 'ピー！ 0Ω', load: '数十Ω', none: '∞（鳴らない）' }[c]; if (c === 'wire') read.className = 'meter-read lit';
         sub.textContent = { wire: '線でつながっている（導通あり）。', load: '電灯などの器具を通ってつながっている（器具の抵抗がある）。', none: 'つながっていない（導通なし）。' }[c]; }
     }
-    if (rd && emit) onRead(rd);
+    if (rd && emit) onRead(rd, emit === 'tap');
   }
-  const probe = (t) => { if (mode === 'pen') pts = [t]; else pts = pts.length >= 2 ? [t] : pts.concat(t === pts[0] ? [] : [t]); show(true); };
+  const probe = (t) => { if (mode === 'pen') pts = [t]; else pts = pts.length >= 2 ? [t] : pts.concat(t === pts[0] ? [] : [t]); show('tap'); };
   bd.on(() => show(true));
   show(false);
   return { el: h('div', { cls: 'meter' }, tabs, read, sub), probe, get mode() { return mode; } };
+}
+
+// ---------- 故障診断 ----------
+const COST = { pen: 1, volt: 2, cont: 2 };
+const termName = (parts, t) => {
+  const [pid, k] = t.split('.'), p = parts.find(q => q.id === pid) || {};
+  if (p.type === 'jb') return 'ボックスの点';
+  const lab = { brk: { Lo: '黒', No: '白' }, lamp: { W: 'W', C: '中心側' }, outlet: { W: 'W', L: '黒の側' }, sw3: { c: '0', t1: '1', t3: '3' } }[p.type];
+  if (p.type === 'switch') return `${p.name || 'スイッチ'}の${(p.flip ? k === 'b' : k === 'a') ? '左' : '右'}の端子`;
+  return `${p.type === 'brk' ? p.name + 'のブレーカー' : p.name}の${lab ? lab[k] : k}`;
+};
+function diagView(n, prob, { onResult, nextLabel, onNext, testMode }) {
+  const wrap = [];
+  let minutes = 0, wrong = 0, answered = false, swapped = false;
+  const log = [];
+  wrap.push(h('div', { cls: 'goal story' }, h('small', {}, 'お客さんの話'), h('b', {}, prob.title), h('p', {}, prob.text)));
+  const host = h('div', { cls: 'board-host' }); wrap.push(host);
+  const mt = {};
+  const bd = createBoard(host, prob, { locked: false, editable: false, probe: () => true, onProbe: (t) => mt.m.probe(t) });
+  window.__cur = { prob, bd };
+  const timeEl = h('p', { cls: 'diag-time' });
+  const logEl = h('ol', { cls: 'diag-log' });
+  const upd = () => { timeEl.textContent = `かかった時間：${minutes}分（測った回数 ${log.filter(x => x.m).length}）`; };
+  const add = (text, m) => { minutes += m; log.push({ text, m }); logEl.append(h('li', {}, text + (m ? `（${m}分）` : ''))); upd(); };
+  mt.m = meter(bd, prob.meter, (rd, tap) => {
+    if (!tap || answered) return;
+    const P = bd.state.parts;
+    const txt = rd.mode === 'pen' ? `検電器：${termName(P, rd.a)} → ${rd.lit ? '光る' : '光らない'}`
+      : rd.mode === 'volt' ? `テスター電圧：${termName(P, rd.a)}と${termName(P, rd.b)} → ${rd.v}V`
+        : `テスター導通：${termName(P, rd.a)}と${termName(P, rd.b)} → ${{ wire: 'ピー', load: '器具を通ってつながる', none: '鳴らない' }[rd.c]}`;
+    add(txt, COST[rd.mode]);
+  });
+  wrap.push(mt.m.el, timeEl);
+  const note = h('p', { cls: 'small diag-note' }, '端子をタップして測ろう。スイッチやブレーカーはタップで切りかえ（時間はかかりません）。測るたびに時間がかかります。');
+  wrap.push(note);
+  const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
+  const tools = h('div', { cls: 'diag-tools' });
+  if (prob.parts.some(p => p.type === 'lamp')) tools.append(h('button', { cls: 'btn', on: { click: (e) => {
+    if (answered || swapped) return; swapped = true; e.currentTarget.disabled = true;
+    const lamp = bd.state.parts.find(p => p.type === 'lamp');
+    if (lamp.dead) { lamp.dead = false; bd.render(); add('電球を替えてみる → ' + (bd.sim.lit[lamp.id] ? '点いた！' : '（スイッチを入れると点くか確かめよう）'), 3); }
+    else add('電球を替えてみる → 変わらない', 3);
+  } } }, '電球を替えてみる（3分）'));
+  const list = h('div', { cls: 'choices', hidden: '' });
+  const decide = h('button', { cls: 'btn go', on: { click: () => { list.hidden = !list.hidden; } } }, '原因を決める');
+  tools.append(decide);
+  wrap.push(tools, list, fb);
+  const nextBtn = h('button', { cls: 'btn go', hidden: '', on: { click: onNext } }, nextLabel);
+  const finish = (ok) => {
+    answered = true; list.querySelectorAll('button').forEach(b => { b.disabled = true; }); decide.hidden = true; tools.hidden = true;
+    const bestMin = prob.best.reduce((a, x) => a + x[1], 0);
+    fb.hidden = false; fb.className = 'feedback ' + (ok ? 'ok' : 'ng'); fb.innerHTML = '';
+    fb.append(h('b', {}, ok ? (wrong ? `正解！（${wrong}回まちがえた）` : '正解！') : 'ざんねん'), h('p', {}, '原因：' + CAUSES[prob.answer]), h('p', {}, '直し方：' + prob.fix),
+      h('div', { cls: 'review' }, h('h4', {}, `ふりかえり　あなた ${minutes}分 ／ お手本 ${bestMin}分`),
+        wrong ? h('p', { cls: 'small' }, `まちがえた分：5分×${wrong}回`) : '', h('p', { cls: 'small' }, 'お手本の調べ方'), h('ol', {}, prob.best.map(x => h('li', {}, x[0] + (x[1] ? `（${x[1]}分）` : '')))),
+        log.length ? [h('p', { cls: 'small' }, 'あなたの調べ方'), logEl] : h('p', { cls: 'small' }, '（測らずに決めました。次は測って確かめてから決めよう）')));
+    onResult(ok, wrong === 0, bd); nextBtn.hidden = false;
+  };
+  prob.causes.forEach(c => list.append(h('button', { cls: 'btn choice', on: { click: (e) => {
+    if (answered) return;
+    if (c === prob.answer) { finish(true); return; }
+    wrong++; e.currentTarget.disabled = true; e.currentTarget.classList.add('wrong'); minutes += 5; upd();
+    if (testMode) { finish(false); return; }
+    fb.hidden = false; fb.className = 'feedback hint'; fb.innerHTML = '';
+    fb.append(h('b', {}, `ちがうようです（＋5分）。ヒント ${Math.min(wrong, 3)}`), h('p', {}, prob.hints[Math.min(wrong, 3) - 1]));
+  } } }, CAUSES[c])));
+  upd();
+  wrap.push(h('div', { cls: 'actions' }, h('span'), nextBtn));
+  return wrap;
+}
+
+// 🔍 症状からさがす：書き方がちがっても見つかるように、ひらがなにそろえて、ことばの一部でも当てる
+const kana = (t) => t.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, c => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s、。・,.!?！？「」（）()]/g, '');
+export function searchSymptoms(q) {
+  const toks = q.split(/[\s　、,]+/).map(kana).filter(Boolean);
+  if (!toks.length) return [];
+  return SYMPTOMS.map(sy => {
+    const ws = [...sy.words, sy.title].map(kana);
+    let sc = 0;
+    toks.forEach(t => ws.forEach(w => { if (w.length >= 2 && t.includes(w)) sc += w.length; else if (t.length >= 2 && w.includes(t)) sc += t.length; }));
+    return { sy, sc };
+  }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).map(x => x.sy);
+}
+function search(q) {
+  const input = h('input', { type: 'search', cls: 'search-in', placeholder: '例：電灯がつかない', 'aria-label': '症状を入れる', value: q });
+  const res = h('div', { cls: 'search-res' });
+  const run = () => {
+    const v = input.value.trim(); res.innerHTML = '';
+    const hits = v ? searchSymptoms(v) : SYMPTOMS;
+    if (v && !hits.length) res.append(h('p', { cls: 'guide' }, '見つかりませんでした。ことばを変えてみよう（例：「電灯 つかない」「コンセント 使えない」「ブレーカー 落ちる」）。下は登録している症状の全部です。'));
+    (hits.length ? hits : SYMPTOMS).forEach(sy => res.append(h('div', { cls: 'sym' }, h('b', {}, sy.title),
+      h('p', { cls: 'small' }, 'どこを見る？（この順に）'), h('ol', {}, sy.guide.map(g => h('li', {}, g))),
+      h('p', { cls: 'small' }, '考えられる原因：' + sy.faults.map(f => CAUSES[f]).join('／')),
+      h('button', { cls: 'btn go', on: { click: () => symPractice(sy, input.value) } }, 'この症状で練習する'))));
+  };
+  input.addEventListener('input', run);
+  const chips = h('div', { cls: 'search-ex' }, ['電灯 つかない', 'コンセント 使えない', 'ブレーカー 落ちた', 'スイッチ切っても 検電器 光る', '階段 片方'].map(t => h('button', { cls: 'chip', on: { click: () => { input.value = t; run(); } } }, t)));
+  screen('🔍 症状からさがす', () => chapter(9), h('p', { cls: 'guide' }, '困っていることを、ふつうのことばで入れてみよう。近い症状と、調べる順番が出ます。'), h('div', { cls: 'search-box' }, h('span', { 'aria-hidden': 'true' }, '🔍'), input), chips, res);
+  run();
+}
+function symPractice(sy, q) {
+  const prob = diagFor(sy.faults[Math.random() * sy.faults.length | 0]);
+  const view = problemView(9, prob, { nextLabel: 'もう1問（同じ症状）', onNext: () => symPractice(sy, q), onResult: (ok) => { if (ok) { cs(9).solved++; store(); } } });
+  screen('🔍 ' + sy.title, () => search(q), ...view);
 }
 
 // ---------- 家一軒 ----------
@@ -300,7 +405,9 @@ function colorBar(bd) {
 }
 
 // ---------- 練習・テスト共通：1問 ----------
-function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
+function problemView(n, prob, ctx) {
+  if (prob.kind === 'diag') return diagView(n, prob, ctx);
+  const { onResult, nextLabel, onNext, testMode } = ctx;
   const wrap = [];
   wrap.push(h('div', { cls: 'goal' }, h('b', {}, prob.title), h('p', {}, rich(prob.text))));
   if (prob.tansen) wrap.push(tansen(prob.parts));
@@ -427,7 +534,7 @@ function test(n) {
   const end = () => {
     const pass = score >= 4, s = cs(n);
     if (pass) s.passed = true; s.best = Math.max(s.best, score); store();
-    screen(`第${n}章 確認テスト`, () => chapter(n), h('div', { cls: 'result ' + (pass ? 'ok' : 'ng') }, h('p', { cls: 'score' }, `${score} / ${names.length}`), h('p', {}, pass ? (n < CHAPTERS.length ? '合格！ 次の章が開きました。' : '合格！ 第1版の章はここまでです。次の章は準備中です。') : 'あと少し。練習してから、もう一度ためそう。')),
+    screen(`第${n}章 確認テスト`, () => chapter(n), h('div', { cls: 'result ' + (pass ? 'ok' : 'ng') }, h('p', { cls: 'score' }, `${score} / ${names.length}`), h('p', {}, pass ? (n < CHAPTERS.length ? '合格！ 次の章が開きました。' : '合格！ 電気の学校を全部終えました。おめでとう！') : 'あと少し。練習してから、もう一度ためそう。')),
       h('div', { cls: 'actions' }, h('button', { cls: 'btn', on: { click: () => practice(n, 0, null) } }, '練習する'), h('button', { cls: 'btn primary', on: { click: map } }, '章の地図へ')));
   };
   one();

@@ -25,6 +25,7 @@ export function swLinks(p, on, parts) {
   const T = (t) => tid(p.id, t);
   if (p.type === 'sw3') return [on ? [T('c'), T('t3')] : [T('c'), T('t1')]];
   if (p.type === 'brk') { const src = parts.find(q => PARTS[q.type].src); return on && src ? [[tid(src.id, 'L'), T('Lo')], [tid(src.id, 'N'), T('No')]] : []; }
+  if (p.broken) return []; // こわれたスイッチ（入れてもつながらない）
   return on ? [[T('a'), T('b')]] : [];
 }
 

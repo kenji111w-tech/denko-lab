@@ -192,8 +192,21 @@ main { padding:12px 14px; }
 .probe.good .probe-ring { stroke:var(--ok); } .probe.miss .probe-ring { stroke:var(--ng); stroke-dasharray:4 3; }
 .meter { display:flex; flex-direction:column; gap:6px; background:#1d2430; color:#fff; border-radius:14px; padding:10px 12px; margin:10px 0; }
 .meter-tabs { display:flex; gap:6px; }
-.meter-tab { flex:1; min-height:44px; border:2px solid #5d6b7a; border-radius:10px; background:#2b3442; color:#dfe4ea; font-weight:700; font-size:.85em; }
+.meter-tab { flex:1; min-height:44px; line-height:1.25; padding:2px 4px; border:2px solid #5d6b7a; border-radius:10px; background:#2b3442; color:#dfe4ea; font-weight:700; font-size:.85em; }
 .meter-tab.on { background:#ffcf3f; color:#1d2430; border-color:#ffcf3f; }
 .meter-read { font-size:1.6em; font-weight:800; font-variant-numeric:tabular-nums; min-height:1.5em; } .meter-read.lit { color:#ffcf3f; }
 .meter-sub { font-size:.85em; color:#c9d1db; margin:0; }
 .probe-glow { fill:#ffcf3f; opacity:.45; } .probe.black .probe-ring { stroke-width:6; } .probe.red .probe-ring { stroke-width:6; }
+
+/* 第9章 故障診断・🔍 */
+.goal.story small { display:block; color:#8a6a00; font-weight:700; }
+.diag-time { margin:4px 0; font-weight:700; } .diag-note { margin:0 0 6px; }
+.diag-tools { display:flex; gap:8px; flex-wrap:wrap; margin:8px 0; } .diag-tools .btn { flex:1; }
+.choice.wrong { border-color:var(--ng); color:var(--ng); text-decoration:line-through; }
+.review { margin-top:8px; padding-top:8px; border-top:1px dashed #b8c1cc; } .review h4 { margin:0 0 4px; } .review ol { margin:2px 0 6px; padding-left:1.4em; }
+.diag-log { margin:2px 0; padding-left:1.4em; }
+.search-box { display:flex; align-items:center; gap:8px; background:#fff; border:2px solid var(--pri); border-radius:14px; padding:6px 12px; margin:8px 0; }
+.search-in { flex:1; border:0; font:inherit; font-size:1.05em; padding:8px 0; outline:none; background:transparent; min-width:0; }
+.search-ex { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
+.chip { border:1.5px solid #b8c1cc; background:#fff; border-radius:999px; padding:4px 12px; font-size:.85em; min-height:36px; }
+.sym { background:#fff; border:2px solid var(--line); border-radius:14px; padding:10px 12px; margin:8px 0; } .sym ol { margin:2px 0 6px; padding-left:1.4em; } .sym .btn { width:100%; }

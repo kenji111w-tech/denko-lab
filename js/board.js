@@ -175,7 +175,7 @@ export function createBoard(host, prob, opt = {}) {
       if (lit) E('circle', { cx: x, cy: y - 10, r: R - 1, class: 'glass-lit', opacity: Math.min(1, 0.25 + I * 0.85) }, g);
       E('path', { d: `M${x - 8} ${y + 4} L${x - 6} ${y - 14} L${x - 2} ${y - 8} L${x + 2} ${y - 14} L${x + 6} ${y - 8} L${x + 8} ${y + 4}`, class: 'fila' + (lit ? ' on' : '') }, g);
       E('rect', { x: x - 15, y: y + 12, width: 30, height: 16, rx: 3, class: 'base' }, g);
-      if (p.dead) E('text', { x, y: y - 4, class: 'dead' }, g).textContent = '切れ';
+      if (p.dead && !p.hideDead) E('text', { x, y: y - 4, class: 'dead' }, g).textContent = '切れ';
     } else if (p.type === 'switch') {
       E('rect', { x: x - 40, y: y - 26, width: 80, height: 52, rx: 10, class: 'sw-body' + (on ? ' on' : '') + (st.locked ? ' locked' : '') }, g);
       E('circle', { cx: x - 22, cy: y + 4, r: 4, class: 'sw-pin' }, g);
