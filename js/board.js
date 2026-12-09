@@ -120,7 +120,7 @@ export function createBoard(host, prob, opt = {}) {
       E('path', { d, class: 'w-core', stroke: WCOLOR[w.color || 'n'] }, g);
       const I = r.wireI[w.id] || 0;
       if (!r.short && Math.abs(I) > 0.02) E('path', { d, class: 'w-flow' + (I < 0 ? ' rev' : '') }, g);
-      if (w.broken) { const [x1, y1] = tpos(w.a), [x2, y2] = tpos(w.b); E('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + 30, class: 'w-break' }, g).textContent = '×'; }
+      if (w.broken && !w.hideBreak) { const [x1, y1] = tpos(w.a), [x2, y2] = tpos(w.b); E('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + 30, class: 'w-break' }, g).textContent = '×'; }
     });
     if (st.ghost) st.ghost.forEach((w, i) => E('path', { d: wirePath(w, 0), class: 'ghost', stroke: w.color === 'w' ? '#8a8a8a' : WCOLOR[w.color || 'n'] }, ghostG));
     // 部品
@@ -142,6 +142,13 @@ export function createBoard(host, prob, opt = {}) {
       E('text', { x: VW / 2, y: by + 28, class: 'short-txt' }, svg).textContent = stillShort ? `ショート！ ${tripped.map(p => p.name).join('・')}のブレーカーが落ちました` : 'ショートの近道がなくなりました';
       if (st.editable || !st.locked) E('text', { x: VW / 2, y: by + 50, class: 'short-sub' }, svg).textContent = stillShort ? (st.editable ? '近道の線をはずして、ブレーカーを入れなおそう' : '近道をなくさないと、入れてもまた落ちます') : 'ブレーカーをタップして、入れなおそう';
     }
+    // 測る道具を当てた所（印）
+    (st.probes || []).forEach(q => {
+      const [x, y] = tpos(q.t), g = E('g', { class: 'probe ' + q.cls }, svg);
+      if (q.cls.includes('lit')) E('circle', { cx: x, cy: y, r: 22, class: 'probe-glow' }, g);
+      E('circle', { cx: x, cy: y, r: 16, class: 'probe-ring' }, g);
+      if (q.label && q.cls === 'pick') { E('rect', { x: x - 24, y: y - 44, width: 48, height: 22, rx: 11, class: 'probe-tag' }, g); E('text', { x, y: y - 28, class: 'probe-txt' }, g).textContent = q.label; }
+    });
     if (r.short) {
       const src = st.parts.find(p => PARTS[p.type].src);
       const bh = st.editable ? 64 : 44, by = VH - bh - 8;
@@ -215,7 +222,8 @@ export function createBoard(host, prob, opt = {}) {
   const nearTerm = ([x, y]) => { let best = null, bd = 30; allTerms().forEach(t => { const [tx, ty] = tpos(t); const d = Math.hypot(tx - x, ty - y); if (d < bd) { bd = d; best = t; } }); return best; };
   let down = null, rubber = null;
   svg.addEventListener('pointerdown', e => {
-    const p = toSvg(e), t = st.editable ? nearTerm(p) : null;
+    const probing = opt.probe && opt.probe();
+    const p = toSvg(e), t = st.editable || probing ? nearTerm(p) : null;
     down = { p, t, moved: false, target: e.target };
     if (t) svg.setPointerCapture(e.pointerId);
   });
@@ -231,6 +239,7 @@ export function createBoard(host, prob, opt = {}) {
   svg.addEventListener('pointerup', e => {
     if (!down) return; const p = toSvg(e), d = down; down = null;
     if (rubber) { rubber.remove(); rubber = null; }
+    if (d.t && opt.probe && opt.probe()) { if (!d.moved || nearTerm(p) === d.t) opt.onProbe(d.t); return; } // 測る道具を当てる
     if (d.t && d.moved) { const t2 = nearTerm(p); if (t2 && t2 !== d.t) addWire(d.t, t2); st.sel = null; render(); emit(); return; }
     if (d.moved) return;
     if (d.t) { // 端子をタップ
@@ -264,6 +273,7 @@ export function createBoard(host, prob, opt = {}) {
     lock(v) { st.locked = v; render(); },
     setEditable(v) { st.editable = v; render(); },
     reveal() { st.hide = false; render(); },
+    setProbes(list) { st.probes = list; render(); },
     render
   };
 }

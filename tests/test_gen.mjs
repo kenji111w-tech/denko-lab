@@ -21,6 +21,13 @@ for (const C of CHAPTERS) for (const name of Object.keys(C.gens)) for (let k = 0
     if (C.no === 2) got = on.short ? 2 : on.lit.L1 ? 0 : 1;
     if (C.no === 3) { const r = check(p.parts, p.wires, { R1: 's1' }, true); const k = r.ok ? 'ok' : r.problems[0].kind; got = { ok: 0, swOnWhite: 1, lampW: 2, whiteMisuse: 3 }[k]; }
     if (C.no === 4) { if (p.title.includes('白い線')) { const n = 1 + p.parts.filter(q => q.type === 'lamp' || q.type === 'outlet').length; got = p.choices.indexOf(n + '本'); } else got = p.answer; }
+    if (C.no === 8) {
+      const on = Object.fromEntries(p.parts.filter(q => q.on != null).map(q => [q.id, !!q.on])), r = solve(p.parts, p.wires, on);
+      if (p.title === '検電器は光る？') got = (r.V[p.marks[0].t] > 0.5) ? 0 : 1;
+      else if (p.title === 'テスターは何V？') got = Math.abs(r.V[p.marks[0].t] - r.V[p.marks[1].t]) > 0.5 ? 0 : 1;
+      else if (p.title === '切れている線はどれ？') { const k = p.wires.findIndex(w => w.broken), lampDead = !r.lit.R1; got = lampDead ? k : k - 3; if (r.lit.R1 === r.lit.O1) fail('symptom', p); }
+      else got = p.answer;
+    }
     if (C.no === 7) { const k = +p.text.match(/回路(\d)/)[1]; const names = Object.values(ROOMS).filter(r => r.circuit === k).map(r => r.name); got = p.choices.findIndex(c => names.every(n => c.includes(n)) && !Object.values(ROOMS).some(r => r.circuit !== k && c.includes(r.name))); }
     if (C.no === 6) {
       if (p.title === 'ブレーカーは落ちる？') { const w = [...p.text.matchAll(/(\d+)W/g)].reduce((a, m) => a + +m[1], 0); got = w / 100 > 20 ? 1 : 0; }

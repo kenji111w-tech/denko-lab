@@ -1,13 +1,13 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
 import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb } from './gen.js';
-import { check, PARTS, solve } from './sim.js';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js';
 import { createBoard } from './board.js';
 import { LESSONS, WORDS } from './content.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
-const FUTURE = [['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
+const FUTURE = [['故障診断', '症状から原因をさがす（🔍つき）']];
 
 let save = load();
 function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
@@ -118,17 +118,16 @@ function lesson(n, i) {
     const host = h('div', { cls: 'board-host' }); body.push(host);
     const prob = { parts: step.parts, wires: step.wires, colors: step.colors ?? n >= 3, panel: step.panel };
     if (step.tansen) body.splice(body.indexOf(host), 0, tansen(step.parts));
-    bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive, editable: !!step.goal && !step.noEdit });
+    const mt = {};
+    bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive, editable: !!step.goal && !step.noEdit && !step.meter, probe: () => !!mt.m, onProbe: (t) => mt.m.probe(t) });
     if (step.startColor) bd.setColor(step.startColor);
-    if (step.colors && step.goal) body.push(colorBar(bd));
+    if (step.colors && step.goal && !step.meter) body.push(colorBar(bd));
+    const log = [];
+    const tryGoal = () => { if (step.goal && step.goal(bd.sim, bd.state, log) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; } };
+    if (step.meter) { mt.m = meter(bd, step.meter, (rd) => { log.push(rd); tryGoal(); }); body.splice(body.indexOf(host) + 1, 0, mt.m.el); }
     const wbar = wireBar(bd); body.push(wbar);
-    if (step.goal) {
-      next.disabled = true; next.className = 'btn'; next.textContent = 'やってみよう';
-      bd.on(() => {
-        wbar.sync();
-        if (step.goal(bd.sim, bd.state) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; }
-      });
-    } else bd.on(() => wbar.sync());
+    if (step.goal) { next.disabled = true; next.className = 'btn'; next.textContent = 'やってみよう'; }
+    bd.on(() => { wbar.sync(); tryGoal(); });
   } else if (step.house) {
     const hs = demoHouse(step.preset);
     const w = houseWidget(hs, { onChange: () => { if (step.goal(hs) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; } } });
@@ -162,6 +161,42 @@ function ampWidget(onTrip) {
   }
   draw();
   return h('div', { cls: 'amp' }, h('p', { cls: 'amp-head' }, '回路1（20Aのブレーカー）のいくつかのコンセントで、同時に使う器具'), list, meter, info, status, reset);
+}
+
+// ---------- 測る道具（検電器・テスター） ----------
+// modes：'pen'（検電器）'volt'（テスターの電圧）'cont'（テスターの導通）。端子をタップして当てる
+const MODE = { pen: '検電器', volt: 'テスター 電圧', cont: 'テスター 導通' };
+function meter(bd, modes, onRead) {
+  let mode = modes[0], pts = [];
+  const read = h('div', { cls: 'meter-read' }), sub = h('p', { cls: 'meter-sub' });
+  const tabs = h('div', { cls: 'meter-tabs', role: 'radiogroup', 'aria-label': '測る道具' });
+  modes.forEach(m => tabs.append(h('button', { cls: 'meter-tab', role: 'radio', on: { click: () => { mode = m; pts = []; show(); } } }, MODE[m])));
+  const powerOn = () => { const st = bd.state; const b = st.parts.filter(p => p.type === 'brk'); return b.length ? b.some(p => p.on) : true; };
+  function show(emit) {
+    tabs.querySelectorAll('.meter-tab').forEach((b, k) => { b.classList.toggle('on', modes[k] === mode); b.setAttribute('aria-checked', String(modes[k] === mode)); });
+    const r = bd.sim, st = bd.state; read.className = 'meter-read'; let rd = null;
+    if (mode === 'pen') {
+      if (!pts.length) { read.textContent = '−'; sub.textContent = '端子をタップして、検電器を当てよう。'; bd.setProbes([]); }
+      else { const lit = penLit(r, pts[0]); rd = { mode, a: pts[0], lit };
+        read.textContent = lit ? '光って鳴った！' : '光らない'; if (lit) read.className = 'meter-read lit';
+        sub.textContent = lit ? '電気が来ている（黒の側）。' : '電気が来ていないか、白（接地側）。';
+        bd.setProbes([{ t: pts[0], cls: 'pen' + (lit ? ' lit' : ''), label: lit ? '光る' : '−' }]); }
+    } else {
+      const lab = [{ cls: 'red', label: '赤' }, { cls: 'black', label: '黒' }];
+      bd.setProbes(pts.map((t, k) => Object.assign({ t }, lab[k])));
+      if (mode === 'cont' && powerOn()) { read.textContent = '測れません'; sub.textContent = '導通は、電源を切ってから測ります。ブレーカーを「切」にしよう。'; }
+      else if (pts.length < 2) { read.textContent = mode === 'volt' ? '− V' : '−'; sub.textContent = pts.length ? 'つぎに、黒い棒を当てる端子をタップ。' : '赤い棒を当てる端子をタップ。'; }
+      else if (mode === 'volt') { const v = volts(r, pts[0], pts[1]); rd = { mode, a: pts[0], b: pts[1], v }; read.textContent = v + ' V'; sub.textContent = v ? '2つの端子の間に、電気を流そうとする力（電圧）がある。' : '2つの端子の間に電圧の差がない。'; }
+      else { const c = continuity(st.parts, st.wires, Object.fromEntries(st.parts.filter(p => PARTS[p.type].sw).map(p => [p.id, p.on])), pts[0], pts[1]); rd = { mode, a: pts[0], b: pts[1], c };
+        read.textContent = { wire: 'ピー！ 0Ω', load: '数十Ω', none: '∞（鳴らない）' }[c]; if (c === 'wire') read.className = 'meter-read lit';
+        sub.textContent = { wire: '線でつながっている（導通あり）。', load: '電灯などの器具を通ってつながっている（器具の抵抗がある）。', none: 'つながっていない（導通なし）。' }[c]; }
+    }
+    if (rd && emit) onRead(rd);
+  }
+  const probe = (t) => { if (mode === 'pen') pts = [t]; else pts = pts.length >= 2 ? [t] : pts.concat(t === pts[0] ? [] : [t]); show(true); };
+  bd.on(() => show(true));
+  show(false);
+  return { el: h('div', { cls: 'meter' }, tabs, read, sub), probe, get mode() { return mode; } };
 }
 
 // ---------- 家一軒 ----------
@@ -271,10 +306,12 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   if (prob.tansen) wrap.push(tansen(prob.parts));
   if (prob.plan) wrap.push(houseWidget(demoHouse(), { still: true }));
   const quiz = prob.kind === 'quiz';
-  let bd = null;
+  let bd = null, host = null; const mt = {};
   if (!prob.noBoard) {
-    const host = h('div', { cls: 'board-host' }); wrap.push(host);
-    bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: [3, 5, 6].includes(n), hideSim: quiz && prob.hide });
+    host = h('div', { cls: 'board-host' }); wrap.push(host);
+    bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: [3, 5, 6].includes(n), hideSim: quiz && prob.hide, probe: () => !!mt.m, onProbe: (t) => mt.m.probe(t) });
+    if (prob.marks) bd.setProbes(prob.marks);
+    if (prob.meter) { mt.m = meter(bd, prob.meter, () => {}); wrap.splice(wrap.indexOf(host) + 1, 0, mt.m.el); }
   }
   window.__cur = { prob, bd }; // 自動テスト用
   const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
@@ -288,7 +325,9 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
       ch.querySelectorAll('button').forEach((b, j) => { b.classList.toggle('right', j === prob.answer); b.classList.toggle('wrong', j === k && k !== prob.answer); b.disabled = true; });
       fb.hidden = false; fb.className = 'feedback ' + (k === prob.answer ? 'ok' : 'ng'); fb.innerHTML = '';
       fb.append(h('b', {}, k === prob.answer ? '正解！' : 'ざんねん。答えは「' + prob.choices[prob.answer] + '」'), h('p', {}, prob.explain), bd && prob.parts.some(p => PARTS[p.type].sw) ? h('p', { cls: 'small' }, 'スイッチやブレーカーをタップして、ためしてみよう。') : '');
-      if (bd) { bd.reveal(); bd.lock(false); } result(k === prob.answer);
+      if (bd) { bd.reveal(); bd.lock(false); }
+      if (bd && prob.meterAfter && !mt.m) { mt.m = meter(bd, prob.meterAfter, () => {}); host.after(mt.m.el); fb.append(h('p', { cls: 'small' }, '盤面の下の道具で、ほかの端子も測ってみよう。')); }
+      result(k === prob.answer);
     } } }, c)));
     wrap.push(ch, fb, h('div', { cls: 'actions' }, h('span'), nextBtn));
     return wrap;

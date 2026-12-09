@@ -219,3 +219,18 @@ export function tripBreaker(parts, wires, s) {
   }
   return null;
 }
+
+// 導通（電源を切って測る）：線と入っているスイッチだけでつながる → 'wire'、器具を通ればつながる → 'load'、つながらない → 'none'
+export function continuity(parts, wires, s, a, b) {
+  const par = {}, f = x => (par[x] ??= x) === x ? x : (par[x] = f(par[x]));
+  const join = (x, y) => { par[f(x)] = f(y); };
+  wires.forEach(w => { if (!w.broken) join(w.a, w.b); });
+  parts.forEach(p => { if (PARTS[p.type].sw && p.type !== 'brk') swLinks(p, !!s[p.id], parts).forEach(([x, y]) => join(x, y)); });
+  if (f(a) === f(b)) return 'wire';
+  parts.forEach(p => { const d = PARTS[p.type]; if (d.load && !p.dead) join(tid(p.id, d.terms[0]), tid(p.id, d.terms[1])); });
+  return f(a) === f(b) ? 'load' : 'none';
+}
+// 検電器：大地（白＝接地側）との間に電圧があれば光る
+export const penLit = (r, t) => !r.short && r.V[t] != null && r.V[t] > 0.5;
+// テスターの電圧（100Vの家の電気）。どちらかの端子が浮いていれば0V
+export const volts = (r, a, b) => (r.short || r.V[a] == null || r.V[b] == null) ? 0 : Math.round(Math.abs(r.V[a] - r.V[b]) * 100);

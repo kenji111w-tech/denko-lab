@@ -1,4 +1,4 @@
-import { solve, check } from './sim.js';
+import { solve, check, continuity, penLit, volts } from './sim.js';
 // 練習問題を作る（配置は毎回変わる）。各問題には、正しい配線の例（solution）がついている。
 export const SLOTS = [[100, 60], [262, 60], [100, 185], [262, 185], [100, 310], [262, 310], [100, 435], [262, 435]];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -460,6 +460,71 @@ const ch7 = {
   }
 };
 
+// ---------- 第8章 テスターと検電器 ----------
+// 分電盤（回路1だけ）＋電灯・スイッチ・コンセント。線は最初からつながっている
+function base8(opt = {}) {
+  const parts = [...panelParts(1).map(p => p.type === 'brk' ? Object.assign(p, { x: 290 }) : p),
+    ...placeRoom([{ id: 'R1', type: 'lamp', name: '電灯' }, { id: 's1', type: 'switch', name: 'スイッチ', on: opt.sw ?? Math.random() < 0.5 }, { id: 'O1', type: 'outlet', name: 'コンセント' }])];
+  if (opt.off) parts.find(p => p.id === 'B1').on = false;
+  const wires = [...lampSol(1, 's1', 'R1'), ...outSol(1, 'O1')].map(w => Object.assign(w, { fixed: true }));
+  return { parts, wires };
+}
+const stOf = parts => Object.fromEntries(parts.filter(p => p.type === 'switch' || p.type === 'brk').map(p => [p.id, !!p.on]));
+const TNAME = { 'R1.W': '電灯のW', 'R1.C': '電灯の中心側', 's1.a': 'スイッチの黒の側', 's1.b': 'スイッチの電灯の側', 'O1.W': 'コンセントのW', 'O1.L': 'コンセントの黒の側', 'B1.Lo': 'ブレーカーの黒', 'B1.No': 'ブレーカーの白' };
+const WNAME = ['黒：ブレーカー→スイッチ', '帰り線：スイッチ→電灯', '白：ブレーカー→電灯', '黒：ブレーカー→コンセント', '白：ブレーカー→コンセント'];
+const swWord = (parts) => parts.find(p => p.id === 's1').on ? '「入」' : '「切」';
+const ch8 = {
+  pen() {
+    const b = base8(), t = pick(Object.keys(TNAME)), r = solve(b.parts, b.wires, stOf(b.parts)), lit = penLit(r, t);
+    const grpN = ['R1.W', 'O1.W', 'B1.No'].includes(t);
+    const why = lit ? 'この端子は、電源の黒（非接地側）とつながっていて電気が来ているので、検電器が光ります。'
+      : grpN ? 'この端子は白（接地側）につながっています。白は大地と同じ0Vなので、検電器は光りません。'
+        : `スイッチが${swWord(b.parts)}で、ここまで黒の電気が来ていません（電灯を通って白とつながっているだけ）。だから光りません。`;
+    return mk({ kind: 'quiz', hide: true, panel: PANEL, title: '検電器は光る？', text: `スイッチは${swWord(b.parts)}です。青い丸の端子（${TNAME[t]}）に検電器を当てると、光るかな。`, ...b,
+      marks: [{ t, cls: 'pick', label: 'ここ' }], meterAfter: ['pen', 'volt'], choices: ['光る', '光らない'], answer: lit ? 0 : 1, explain: why, goal: {} });
+  },
+  volt() {
+    const b = base8(), r = solve(b.parts, b.wires, stOf(b.parts));
+    const [a, c] = pick([['O1.L', 'O1.W'], ['R1.C', 'R1.W'], ['s1.a', 's1.b'], ['B1.Lo', 'B1.No'], ['s1.a', 'R1.W'], ['O1.W', 'R1.W'], ['s1.b', 'O1.L']]);
+    const v = volts(r, a, c), la = penLit(r, a), lc = penLit(r, c);
+    const why = v ? `${TNAME[a]}は${la ? '黒の側（電気が来ている）' : '白の側'}、${TNAME[c]}は${lc ? '黒の側（電気が来ている）' : '白の側'}。差があるので100Vを示します。`
+      : `${TNAME[a]}と${TNAME[c]}は、${la ? '両方とも黒の側' : '両方とも白の側（または電気が来ていない）'}。差がないので0Vです。`;
+    return mk({ kind: 'quiz', hide: true, panel: PANEL, title: 'テスターは何V？', text: `スイッチは${swWord(b.parts)}です。テスターの赤い棒を${TNAME[a]}、黒い棒を${TNAME[c]}に当てると、何Vを示すかな。`, ...b,
+      marks: [{ t: a, cls: 'red', label: '赤' }, { t: c, cls: 'black', label: '黒' }], meterAfter: ['volt', 'pen'], choices: ['約100V', '0V'], answer: v ? 0 : 1,
+      explain: why + (a === 's1.a' && c === 's1.b' ? ' 切れているスイッチの両側には100Vがかかります。入っていれば0Vです。' : ''), goal: {} });
+  },
+  cont() {
+    const b = base8({ off: true });
+    const brk = Math.random() < 0.35 ? pick(b.wires) : null; if (brk) brk.broken = true;
+    const [a, c] = pick([['s1.a', 's1.b'], ['B1.Lo', 's1.a'], ['s1.b', 'R1.C'], ['B1.No', 'R1.W'], ['R1.C', 'R1.W'], ['B1.Lo', 'O1.L'], ['B1.No', 'O1.W']]);
+    const res = continuity(b.parts, b.wires, stOf(b.parts), a, c), ans = { wire: 0, none: 1, load: 2 }[res];
+    const why = { wire: '線（と入っているスイッチ）だけで、ひと続きにつながっています。だからピーと鳴ります。',
+      none: (b.wires.some(w => w.broken && [w.a, w.b].every(x => [a, c].includes(x))) ? '線が切れている（×の所）ので、' : '線でも器具でもつながっていないので、') + '鳴りません（導通なし）。' + (a === 's1.a' && c === 's1.b' ? 'スイッチが「切」だと、両側はつながっていません。' : ''),
+      load: '電灯（フィラメント）を通ってつながっています。器具の抵抗があるので、0Ωにはなりません。' }[res];
+    return mk({ kind: 'quiz', hide: true, panel: PANEL, title: '導通はある？', text: `ブレーカーを切ってから、テスターの導通で${TNAME[a]}と${TNAME[c]}の間を測ります。スイッチは${swWord(b.parts)}。${brk ? '×の線は切れています。' : ''}`, ...b,
+      marks: [{ t: a, cls: 'red', label: '赤' }, { t: c, cls: 'black', label: '黒' }], meterAfter: ['cont'], choices: ['ピー（0Ω、線でつながる）', '鳴らない（つながっていない）', '器具を通ってつながる（抵抗あり）'], answer: ans, explain: why, goal: {} });
+  },
+  findBreak() {
+    const b = base8({ sw: true }), k = Math.random() * 5 | 0;
+    b.wires[k].broken = true; b.wires[k].hideBreak = true;
+    const lampDead = k < 3;
+    return mk({ kind: 'quiz', panel: PANEL, meter: ['pen', 'volt'], title: '切れている線はどれ？', text: `スイッチは「入」なのに、${lampDead ? '電灯が点きません' : 'コンセントが使えません'}。線が1本、見えない所で切れています。検電器やテスターで端子を測って、切れている線を見つけよう。`, ...b,
+      choices: lampDead ? WNAME.slice(0, 3) : WNAME.slice(3), answer: lampDead ? k : k - 3,
+      explain: ['ブレーカーの黒は光るのに、スイッチの黒の側が光らない → その間の黒い線が切れています。', 'スイッチの電灯の側は光るのに、電灯の中心側が光らない → 帰り線が切れています。',
+        '電灯の中心側も、白のはずのWも光る → 電灯の先の白い線が切れていて、白（0V）にもどれません。', 'ブレーカーの黒は光るのに、コンセントの黒の側が光らない → 黒い線が切れています。',
+        'コンセントの黒の側もWも光る（WとLの間は0V） → 白い線が切れていて、白にもどれません。'][k], goal: {} });
+  },
+  tools() {
+    const q = pick([
+      ['電気が来ているか（黒の側か）を、さっと確かめる道具は？', ['検電器', 'テスターの導通', 'ペンチ'], 0, '検電器は、当てるだけで電気が来ているか（非接地側か）がわかります。白（接地側）では光りません。'],
+      ['導通（線がつながっているか）を測るとき、電源は？', ['切ってから測る', '入れたまま測る'], 0, '導通は、テスターから小さな電気を流して調べます。電源が入っていると正しく測れず、テスターをこわしたり危険だったりします。ブレーカーを切ってから測ります。'],
+      ['コンセントの2つの穴の間をテスターの電圧で測ると？', ['約100V', '0V', '約1.5V'], 0, '家のコンセントは約100V。片方は黒（電気が来ている）、もう片方は白（接地側）です。'],
+      ['検電器を、コンセントのW（白の側）に当てると？', ['光らない', '光る'], 0, 'Wは白（接地側）。大地と同じ0Vなので光りません。長い方の穴がWです。'],
+      ['スイッチを「切」にして、スイッチの両側の電圧を測ると？', ['約100V', '0V'], 0, '片側は電源の黒（電気が来ている）、もう片側は電灯を通って白とつながっています。切れ目の両側に100Vがかかります。']]);
+    return mk({ kind: 'quiz', noBoard: true, title: '測る道具の使い方', text: q[0], choices: q[1], answer: q[2], explain: q[3], goal: {} });
+  }
+};
+
 export const CHAPTERS = [
   { no: 1, title: '電気の輪', sub: '電池と豆電球', gens: ch1, practice: ['build1', 'build1b', 'build2', 'quiz', 'build1', 'quiz'], test: ['build1', 'build2', 'quiz', 'quiz', 'build1b'] },
   { no: 2, title: 'スイッチ', sub: '輪を切ったりつないだり', gens: ch2, practice: ['one', 'quiz', 'both', 'each', 'and', 'or', 'quiz'], test: ['one', 'both', 'each', 'quiz', 'or'] },
@@ -467,7 +532,8 @@ export const CHAPTERS = [
   { no: 4, title: '部屋の配線', sub: '単線図を見て、ボックスでつなぐ', gens: ch4, practice: ['one', 'order', 'outlet', 'count', 'two1', 'two2', 'order', 'full', 'count'], test: ['outlet', 'order', 'two1', 'count', 'two2'] },
   { no: 5, title: '3路スイッチ', sub: '階段の上と下で切りかえる', gens: ch5, practice: ['trav', 'terms', 'state', 'full', 'works', 'trav', 'state', 'box', 'works', 'full', 'boxOut'], test: ['trav', 'state', 'full', 'works', 'box'] },
   { no: 6, title: '分電盤', sub: '部屋ごとに回路を分ける', gens: ch6, practice: ['lamp', 'amp1', 'which', 'outlets', 'amps', 'room2', 'trip', 'amps', 'lamp', 'which', 'room2'], test: ['lamp', 'amps', 'which', 'room2', 'trip'] },
-  { no: 7, title: '家一軒', sub: '部屋ごとに配線して、家じゅうを点ける', gens: ch7, house: true, practice: ['living', 'rooms', 'bedroom', 'kitchen', 'stairs', 'rooms'], test: ['living', 'rooms', 'kitchen', 'stairs', 'bedroom'] }
+  { no: 7, title: '家一軒', sub: '部屋ごとに配線して、家じゅうを点ける', gens: ch7, house: true, practice: ['living', 'rooms', 'bedroom', 'kitchen', 'stairs', 'rooms'], test: ['living', 'rooms', 'kitchen', 'stairs', 'bedroom'] },
+  { no: 8, title: 'テスターと検電器', sub: '測って確かめる', gens: ch8, practice: ['pen', 'tools', 'volt', 'pen', 'cont', 'findBreak', 'volt', 'tools', 'cont', 'findBreak'], test: ['pen', 'volt', 'cont', 'tools', 'findBreak'] }
 ];
 
 // 練習の次の問題（前と同じ配置が続かないように）

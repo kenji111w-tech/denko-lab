@@ -181,3 +181,19 @@ main { padding:12px 14px; }
 .hout { padding:2px 6px; border-radius:8px; background:#e7ebf0; color:#5d6b7a; font-size:.9em; } .hout.on { background:#e8f7ee; color:var(--ok); font-weight:700; }
 .btn.small { padding:4px 8px; font-size:.85em; min-height:40px; margin-top:auto; }
 .house.still .hbrk, .house.still .hswb { pointer-events:none; }
+
+/* 第8章 測る道具 */
+.probe-ring { fill:none; stroke-width:4; } .probe-tag { stroke-width:2; } .probe-txt { font-size:13px; font-weight:700; text-anchor:middle; }
+.probe.red .probe-ring { stroke:#d23a2f; } .probe.red .probe-tag { fill:#d23a2f; stroke:#d23a2f; } .probe.red .probe-txt { fill:#fff; }
+.probe.black .probe-ring { stroke:#1b1b1b; } .probe.black .probe-tag { fill:#1b1b1b; stroke:#1b1b1b; } .probe.black .probe-txt { fill:#fff; }
+.probe.pen .probe-ring { stroke:#7a8594; stroke-dasharray:4 3; } .probe.pen .probe-tag { fill:#fff; stroke:#7a8594; } .probe.pen .probe-txt { fill:#4a5566; }
+.probe.pen.lit .probe-ring { stroke:#e8820c; stroke-dasharray:none; } .probe.pen.lit .probe-tag { fill:#ffcf3f; stroke:#e8820c; } .probe.pen.lit .probe-txt { fill:#7a3a00; }
+.probe.pick .probe-ring { stroke:#1f5fae; } .probe.pick .probe-tag { fill:#1f5fae; stroke:#1f5fae; } .probe.pick .probe-txt { fill:#fff; }
+.probe.good .probe-ring { stroke:var(--ok); } .probe.miss .probe-ring { stroke:var(--ng); stroke-dasharray:4 3; }
+.meter { display:flex; flex-direction:column; gap:6px; background:#1d2430; color:#fff; border-radius:14px; padding:10px 12px; margin:10px 0; }
+.meter-tabs { display:flex; gap:6px; }
+.meter-tab { flex:1; min-height:44px; border:2px solid #5d6b7a; border-radius:10px; background:#2b3442; color:#dfe4ea; font-weight:700; font-size:.85em; }
+.meter-tab.on { background:#ffcf3f; color:#1d2430; border-color:#ffcf3f; }
+.meter-read { font-size:1.6em; font-weight:800; font-variant-numeric:tabular-nums; min-height:1.5em; } .meter-read.lit { color:#ffcf3f; }
+.meter-sub { font-size:.85em; color:#c9d1db; margin:0; }
+.probe-glow { fill:#ffcf3f; opacity:.45; } .probe.black .probe-ring { stroke-width:6; } .probe.red .probe-ring { stroke-width:6; }
