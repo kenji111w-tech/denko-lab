@@ -10,7 +10,8 @@ const TPOS = {
   lamp: { W: [-18, 42], C: [18, 42] },
   switch: { a: [-50, 0], b: [50, 0] },
   ac: { L: [-26, 40], N: [26, 40] },
-  outlet: { W: [-18, 40], L: [18, 40] }
+  outlet: { W: [-18, 40], L: [18, 40] },
+  jb: { j1: [-21, -19], j2: [21, -19], j3: [-21, 19], j4: [21, 19] }
 };
 // 端子の名前と、書く位置（端子からのずれ・寄せ方）
 export const TLABEL = { 'battery.p': ['＋', 16, 7, 'start'], 'battery.n': ['−', -16, 7, 'end'], 'lamp.W': ['W', -15, 6, 'end'], 'lamp.C': ['中心', 15, 6, 'start'],
@@ -49,7 +50,7 @@ export function createBoard(host, prob, opt = {}) {
       const t = i / 20, x = (1 - t) * (1 - t) * x1 + 2 * (1 - t) * t * cx + t * t * x2, y = (1 - t) * (1 - t) * y1 + 2 * (1 - t) * t * cy + t * t * y2;
       if (x < 6 || x > VW - 6 || y < 6 || y > VH - 6) n += 2;
       terms.forEach(([tx, ty]) => { if (Math.hypot(tx - x, ty - y) < 16) n += 3; });
-      st.parts.forEach(p => { const b = BOX[p.type]; if (x > p.x + b[0] && x < p.x + b[0] + b[2] && y > p.y + b[1] && y < p.y + b[1] + b[3]) n++; });
+      st.parts.forEach(p => { const b = BOX[p.type]; if (!b) return; if (x > p.x + b[0] && x < p.x + b[0] + b[2] && y > p.y + b[1] && y < p.y + b[1] + b[3]) n++; });
     }
     return n;
   }
@@ -100,8 +101,8 @@ export function createBoard(host, prob, opt = {}) {
       const id = tid(p.id, t), [x, y] = tpos(id);
       const g = E('g', { class: 'term' + (st.sel === id ? ' sel' : ''), 'data-term': id }, svg);
       if (st.sel === id) E('circle', { cx: x, cy: y, r: 17, class: 't-ring' }, g);
-      const fill = p.type === 'ac' ? (t === 'L' ? '#1b1b1b' : '#ffffff') : '#d0a53a';
-      E('circle', { cx: x, cy: y, r: 10, fill, class: 't-dot' }, g);
+      const fill = p.type === 'ac' ? (t === 'L' ? '#1b1b1b' : '#ffffff') : p.type === 'jb' ? '#8a96a3' : '#d0a53a';
+      E('circle', { cx: x, cy: y, r: p.type === 'jb' ? 8 : 10, fill, class: 't-dot' }, g);
       const lab = TLABEL[p.type + '.' + t];
       if (lab) E('text', { x: x + lab[1], y: y + lab[2], 'text-anchor': lab[3], class: 't-lab' + (p.type === 'battery' ? ' big' : '') }, g).textContent = lab[0];
       if (opt.showLive && r.V[id] != null && r.V[id] > 0.5 && !r.short) E('circle', { cx: x + 11, cy: y - 11, r: 5, class: 'live' }, g);
@@ -144,14 +145,16 @@ export function createBoard(host, prob, opt = {}) {
       E('rect', { x: x - 60, y: y - 30, width: 120, height: 52, rx: 10, class: 'ac-body' }, g);
       E('text', { x, y: y - 6, class: 'ac-txt' }, g).textContent = '家の電源';
       E('text', { x, y: y + 13, class: 'ac-sub' }, g).textContent = '100V';
+    } else if (p.type === 'jb') {
+      E('circle', { cx: x, cy: y, r: 44, class: 'jb-body' }, g);
     } else if (p.type === 'outlet') {
       const live = r.lit[p.id] && !r.short;
       E('rect', { x: x - 30, y: y - 24, width: 60, height: 46, rx: 9, class: 'out-body' + (live ? ' on' : '') }, g);
       E('rect', { x: x - 15, y: y - 13, width: 6, height: 18, rx: 2, class: 'slot' }, g);
       E('rect', { x: x + 9, y: y - 10, width: 6, height: 14, rx: 2, class: 'slot' }, g);
-      if (live) E('text', { x: x + 46, y: y - 2, class: 'out-v' }, g).textContent = '100V';
+      if (live) E('text', { x, y: y - 32, class: 'out-v' }, g).textContent = '100V';
     }
-    if (p.name) E('text', { x, y: p.type === 'switch' ? y + 46 : y + 68, class: 'p-name' }, g).textContent = p.name;
+    if (p.name) E('text', { x, y: p.type === 'switch' ? y + 46 : p.type === 'jb' ? y + 60 : y + 68, class: 'p-name' }, g).textContent = p.name;
     if (p.type === 'switch') g.style.cursor = st.locked ? 'default' : 'pointer';
   }
 

@@ -7,7 +7,7 @@ import { LESSONS, WORDS } from './content.js';
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
-const FUTURE = [['部屋の配線', '電灯・スイッチ・コンセントを組み合わせる'], ['3路スイッチ', '階段の上と下で切りかえる'], ['分電盤', '部屋ごとの回路をまとめる'], ['家一軒', '自分で配線して全部の電灯を点ける'], ['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
+const FUTURE = [['3路スイッチ', '階段の上と下で切りかえる'], ['分電盤', '部屋ごとの回路をまとめる'], ['家一軒', '自分で配線して全部の電灯を点ける'], ['テスターと検電器', '測って確かめる'], ['故障診断', '症状から原因をさがす（🔍つき）']];
 
 let save = load();
 function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
@@ -85,6 +85,24 @@ function chapter(n) {
     h('button', { cls: 'step' + (s.passed ? ' done' : ''), on: { click: () => test(n) } }, h('b', {}, '③ 確認テスト'), h('small', {}, s.passed ? `合格（${s.best}/5）` : '5問中4問で合格')));
 }
 
+// ---------- 単線図（お手本）：ボックスから各器具へ1本線で ----------
+const SNS = 'http://www.w3.org/2000/svg';
+function S(tag, a, par) { const e = document.createElementNS(SNS, tag); for (const k in a) e.setAttribute(k, a[k]); if (par) par.appendChild(e); return e; }
+function tansen(parts) {
+  const H = Math.max(...parts.map(p => p.y)) + 50, jb = parts.find(p => p.type === 'jb');
+  const svg = S('svg', { viewBox: `0 0 360 ${H}`, class: 'tansen-svg', role: 'img', 'aria-label': '単線図' });
+  parts.forEach(p => { if (p !== jb) S('line', { x1: jb.x, y1: jb.y, x2: p.x, y2: p.y, class: 'ts-line' }, svg); });
+  parts.forEach(p => {
+    const { x, y } = p, mark = (p.name || '').slice(-1);
+    if (p.type === 'ac') { S('rect', { x: x - 34, y: y - 18, width: 68, height: 36, rx: 6, class: 'ts-box' }, svg); S('text', { x, y: y + 6, class: 'ts-t' }, svg).textContent = '電源'; }
+    if (p.type === 'jb') S('circle', { cx: x, cy: y, r: 9, class: 'ts-box' }, svg);
+    if (p.type === 'lamp') { S('circle', { cx: x, cy: y, r: 16, class: 'ts-box' }, svg); S('path', { d: `M${x - 11} ${y - 11}L${x + 11} ${y + 11}M${x + 11} ${y - 11}L${x - 11} ${y + 11}`, class: 'ts-line thin' }, svg); S('text', { x: x + 30, y: y + 6, class: 'ts-t' }, svg).textContent = mark; }
+    if (p.type === 'switch') { S('circle', { cx: x, cy: y, r: 8, class: 'ts-dot' }, svg); S('text', { x: x + 24, y: y + 6, class: 'ts-t' }, svg).textContent = mark; }
+    if (p.type === 'outlet') { S('circle', { cx: x, cy: y, r: 15, class: 'ts-box' }, svg); S('path', { d: `M${x - 5} ${y - 8}V${y + 8}M${x + 5} ${y - 8}V${y + 8}`, class: 'ts-line thin' }, svg); }
+  });
+  return h('figure', { cls: 'tansen' }, h('figcaption', {}, '単線図（お手本）'), svg);
+}
+
 // ---------- 見てさわる ----------
 function lesson(n, i) {
   const L = LESSONS[n], step = L[i];
@@ -96,8 +114,10 @@ function lesson(n, i) {
   let bd = null;
   if (step.parts) {
     const host = h('div', { cls: 'board-host' }); body.push(host);
-    const prob = { parts: step.parts, wires: step.wires, colors: n === 3 };
+    const prob = { parts: step.parts, wires: step.wires, colors: step.colors ?? n >= 3 };
+    if (step.tansen) body.splice(body.indexOf(host), 0, tansen(step.parts));
     bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive, editable: !!step.goal });
+    if (step.colors && step.goal) body.push(colorBar(bd));
     const wbar = wireBar(bd); body.push(wbar);
     if (step.goal) {
       next.disabled = true; next.className = 'btn'; next.textContent = 'やってみよう';
@@ -142,6 +162,7 @@ function colorBar(bd) {
 function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   const wrap = [];
   wrap.push(h('div', { cls: 'goal' }, h('b', {}, prob.title), h('p', {}, prob.text)));
+  if (prob.tansen) wrap.push(tansen(prob.parts));
   const host = h('div', { cls: 'board-host' }); wrap.push(host);
   const quiz = prob.kind === 'quiz';
   const bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: n === 3, hideSim: quiz && prob.hide });
@@ -177,7 +198,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   const checkBtn = h('button', { cls: 'btn', on: { click: () => {
     if (answered && !testMode) return;
     tries++;
-    const st = bd.state, r = check(st.parts, st.wires, prob.goal, prob.rules);
+    const st = bd.state, r = check(st.parts, st.wires, prob.goal, prob.rules, { box: prob.box });
     fb.hidden = false; fb.innerHTML = '';
     if (r.ok) {
       fb.className = 'feedback ok';
@@ -212,10 +233,12 @@ function ngText(pr, prob, bd) {
     case 'whiteMisuse': return '白い電線を、電気を送る側（黒の側）や帰り線に使っています。白は「もどる側」の目じるしです。このアプリでは、見まちがえないように白はもどる側だけに使います。線を選んで、色ボタンで色を変えよう。';
     case 'needWhite': return 'もどる側（電源の白につながる線）は、白い電線にします。';
     case 'needBlack': return '電源の黒から出る線は、黒い電線にします。';
+    case 'direct': return '器具どうしを直接つないでいる線があります（赤く光る線）。本物の家と同じように、どの線もボックス（点線の丸）の点を通してつなぎます。';
   }
   return 'もう一度見直そう。';
 }
 function okText(prob) {
+  if (prob.box) return '単線図のとおり、ボックスの中でつなげました。白→黒→帰り線の順に引くと迷いません。';
   if (prob.rules) return '決まりどおりです。黒でスイッチへ、スイッチから帰り線、白でもどる。';
   if (Object.values(prob.goal).some(e => e.includes('&&'))) return '1本道（直列）なので、両方「入」のときだけ輪がつながります。';
   if (Object.values(prob.goal).some(e => e.includes('||'))) return '分かれ道（並列）なので、どちらの道を通っても電気が流れます。';

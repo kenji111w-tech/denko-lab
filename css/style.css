@@ -112,7 +112,7 @@ main { padding:12px 14px; }
 .ac-body { fill:#1f3a5f; } .ac-txt { fill:#fff; font-size:15px; text-anchor:middle; font-weight:700; } .ac-sub { fill:#ffd84d; font-size:14px; text-anchor:middle; font-weight:700; }
 .out-body { fill:#fff; stroke:#5d6b7a; stroke-width:2; } .out-body.on { stroke:var(--ok); stroke-width:3; }
 .slot { fill:#1d2430; }
-.out-v { fill:var(--ok); font-size:14px; font-weight:700; }
+.out-v { fill:var(--ok); font-size:14px; font-weight:700; text-anchor:middle; paint-order:stroke; stroke:#f7f3e8; stroke-width:4px; }
 .p-name, .t-lab { paint-order:stroke; stroke:#f7f3e8; stroke-width:5px; stroke-linejoin:round; }
 .p-name { font-size:13px; text-anchor:middle; fill:#4a5566; font-weight:700; pointer-events:none; }
 .part.bad .glass, .part.bad .sw-body, .part.bad .out-body { stroke:var(--ng); stroke-width:4; }
@@ -126,3 +126,10 @@ main { padding:12px 14px; }
 .short-sub { fill:#fff; font-size:13px; text-anchor:middle; }
 .wirebar .btn { min-height:48px; padding:0 14px; }
 .wirebar span { flex:1; } .wirebar .btn { white-space:nowrap; flex:none; }
+.jb-body { fill:rgba(255,255,255,.55); stroke:#8a96a3; stroke-width:2.5; stroke-dasharray:7 6; }
+.tansen { margin:10px 0 0; background:#fff; border:2px solid var(--line); border-radius:14px; padding:6px 10px 4px; }
+.tansen figcaption { font-size:.8rem; color:var(--sub); font-weight:700; }
+.tansen-svg { display:block; width:50%; margin:0 auto; }
+.ts-line { fill:none; stroke:#1d2430; stroke-width:4; } .ts-line.thin { stroke-width:2.5; }
+.ts-box { fill:#fff; stroke:#1d2430; stroke-width:3; } .ts-dot { fill:#1d2430; }
+.ts-t { font-size:22px; font-weight:700; fill:#1d2430; text-anchor:middle; }

@@ -8,7 +8,8 @@ export const PARTS = {
   switch: { terms: ['a', 'b'], sw: true, label: 'スイッチ' },
   ac: { terms: ['L', 'N'], src: true, label: '家の電源 100V' },
   lamp: { terms: ['W', 'C'], load: true, label: '電灯' },
-  outlet: { terms: ['W', 'L'], load: true, label: 'コンセント' }
+  outlet: { terms: ['W', 'L'], load: true, label: 'コンセント' },
+  jb: { terms: ['j1', 'j2', 'j3', 'j4'], label: 'ジョイントボックス' }
 };
 const G_WIRE = 1000, G_LOAD = 1;
 const srcTerms = t => t === 'battery' ? ['p', 'n'] : ['L', 'N'];
@@ -99,7 +100,7 @@ export function staticGroups(parts, wires) {
 // 答え合わせ。goal：{部品id: 式}（式は 's1&&s2' のようにスイッチidを使う。'1' はいつも）
 // rules：true なら家の電気の決まりも確かめる
 // 戻り値：{ ok, problems: [{kind, msg, why, bad: {wires:[], parts:[]}}] }
-export function check(parts, wires, goal, rules) {
+export function check(parts, wires, goal, rules, opt = {}) {
   const problems = [];
   const combos = switchCombos(parts);
   // ショート
@@ -119,6 +120,12 @@ export function check(parts, wires, goal, rules) {
     }
   }
   if (rules) ruleCheck(parts, wires, problems, goal);
+  // ジョイントボックスを通すこと（第4章から）：器具どうしを直接つながない
+  if (!problems.length && opt.box) {
+    const jb = parts.find(p => p.type === 'jb');
+    const direct = wires.filter(w => !w.fixed && !w.a.startsWith(jb.id + '.') && !w.b.startsWith(jb.id + '.'));
+    if (direct.length) problems.push({ kind: 'direct', bad: { wires: direct.map(w => w.id), parts: [] } });
+  }
   return { ok: problems.length === 0, problems };
 }
 
