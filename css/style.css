@@ -3,7 +3,8 @@ html.big { font-size:21px; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; line-height:1.7; -webkit-text-size-adjust:100%; }
 #app { max-width:520px; margin:0 auto; min-height:100vh; padding:0 0 calc(24px + env(safe-area-inset-bottom)); }
-button { font:inherit; color:inherit; }
+button { font:inherit; color:inherit; touch-action:manipulation; }
+body { touch-action:manipulation; }
 .top { position:sticky; top:0; z-index:5; display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:8px; background:#1f3a5f; color:#fff; padding:calc(6px + env(safe-area-inset-top)) 10px 6px; }
 .top h1 { margin:0; font-size:1rem; font-weight:700; text-align:center; }
 .back { background:transparent; border:0; color:#fff; min-height:48px; padding:0 8px; font-size:.95rem; }
