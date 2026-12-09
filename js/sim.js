@@ -129,7 +129,7 @@ export function evalExpr(expr, s) {
 }
 
 // ショートしている道すじの線（線だけで＋から−へ行く道）
-function shortPath(parts, wires, s) {
+export function shortPath(parts, wires, s) {
   const src = parts.find(p => PARTS[p.type].src);
   const [a, b] = srcTerms(src.type).map(t => tid(src.id, t));
   const adj = {};

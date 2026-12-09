@@ -97,13 +97,13 @@ function lesson(n, i) {
   if (step.parts) {
     const host = h('div', { cls: 'board-host' }); body.push(host);
     const prob = { parts: step.parts, wires: step.wires, colors: n === 3 };
-    bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive });
+    bd = createBoard(host, prob, { locked: step.locked, showLive: step.showLive, editable: !!step.goal });
     const wbar = wireBar(bd); body.push(wbar);
     if (step.goal) {
-      next.disabled = true; next.textContent = 'やってみよう';
+      next.disabled = true; next.className = 'btn'; next.textContent = 'やってみよう';
       bd.on(() => {
         wbar.sync();
-        if (step.goal(bd.sim, bd.state) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; }
+        if (step.goal(bd.sim, bd.state) && done.hidden) { done.hidden = false; done.innerHTML = ''; done.append(rich(step.done)); next.disabled = false; next.className = 'btn go'; next.textContent = i + 1 < L.length ? 'つぎへ' : '練習へ進む'; }
       });
     } else bd.on(() => wbar.sync());
   } else msg.classList.add('summary');
@@ -111,10 +111,20 @@ function lesson(n, i) {
   screen(`第${n}章 見てさわる`, () => chapter(n), ...body);
 }
 
-// 線を選んだときの「はずす」バー
+// 線の道具バー：選んだ線をはずす／全部はずす。線があるときだけ出る
 function wireBar(bd) {
-  const bar = h('div', { cls: 'wirebar', hidden: '' }, h('span', {}, bd.state.color !== 'n' ? '線を選びました。色ボタンで色も変えられます' : '線を選びました'), h('button', { cls: 'btn danger', on: { click: () => bd.removeSelected() } }, 'この線をはずす'));
-  bar.sync = () => { bar.hidden = !bd.state.selWire; };
+  const txt = h('span', {});
+  const one = h('button', { cls: 'btn danger', on: { click: () => bd.removeSelected() } }, 'この線をはずす');
+  const all = h('button', { cls: 'btn', on: { click: () => bd.clearUser() } }, '全部はずす');
+  const bar = h('div', { cls: 'wirebar', hidden: '' }, txt, one, all);
+  bar.sync = () => {
+    const st = bd.state, n = st.wires.filter(w => !w.fixed).length;
+    if (!st.editable || (!n && !st.selWire)) { bar.hidden = true; return; }
+    bar.hidden = false;
+    one.hidden = !st.selWire; all.hidden = !!st.selWire;
+    txt.textContent = st.selWire ? (st.color !== 'n' ? '線を選びました。色ボタンで色も変えられます' : '線を選びました') : '線をタップすると、1本ずつはずせます';
+  };
+  bd.on(bar.sync); bar.sync();
   return bar;
 }
 function colorBar(bd) {
@@ -137,7 +147,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   const bd = createBoard(host, prob, { locked: quiz, editable: !quiz, showLive: n === 3, hideSim: quiz && prob.hide });
   window.__cur = { prob, bd }; // 自動テスト用
   const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
-  const nextBtn = h('button', { cls: 'btn primary', hidden: '', on: { click: onNext } }, nextLabel);
+  const nextBtn = h('button', { cls: 'btn go', hidden: '', on: { click: onNext } }, nextLabel);
   let tries = 0, hintLv = 0, answered = false;
   const result = (ok) => { if (answered) return; answered = true; onResult(ok, tries === 1); nextBtn.hidden = false; };
   if (quiz) {
@@ -153,7 +163,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
     return wrap;
   }
   const wbar = wireBar(bd);
-  bd.on(() => { wbar.sync(); if (!answered && !fb.hidden && fb.classList.contains('ng')) { fb.hidden = true; } });
+  bd.on(() => { if (!answered && !fb.hidden && fb.classList.contains('ng')) { fb.hidden = true; } if (!answered) checkBtn.className = bd.state.wires.some(w => !w.fixed) ? 'btn go' : 'btn'; });
   if (prob.colors) wrap.push(colorBar(bd));
   wrap.push(wbar);
   const hintBtn = h('button', { cls: 'btn', on: { click: () => {
@@ -164,7 +174,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
     if (hintLv >= 3) hintBtn.disabled = true;
   } } }, 'ヒント');
   if (testMode) hintBtn.hidden = true;
-  const checkBtn = h('button', { cls: 'btn primary', on: { click: () => {
+  const checkBtn = h('button', { cls: 'btn', on: { click: () => {
     if (answered && !testMode) return;
     tries++;
     const st = bd.state, r = check(st.parts, st.wires, prob.goal, prob.rules);
@@ -177,6 +187,7 @@ function problemView(n, prob, { onResult, nextLabel, onNext, testMode }) {
       const pr = r.problems[0];
       fb.className = 'feedback ng';
       fb.append(h('b', {}, 'もう少し！'), h('p', {}, ngText(pr, prob, bd)));
+      checkBtn.className = 'btn';
       if (pr.sw) bd.setSwitches(pr.sw);
       bd.mark(pr.bad);
       if (testMode) { result(false); checkBtn.hidden = true; fb.append(h('p', { cls: 'small' }, 'テストなので、この問題はここまで。練習でもう一度ためそう。')); }

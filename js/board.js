@@ -1,5 +1,5 @@
 // 盤面（配線する所）の表示と操作
-import { PARTS, solve, tid } from './sim.js';
+import { PARTS, solve, tid, shortPath } from './sim.js';
 
 const NS = 'http://www.w3.org/2000/svg';
 const VW = 360;
@@ -74,6 +74,8 @@ export function createBoard(host, prob, opt = {}) {
 
   function render() {
     const r = sim();
+    const swNow = {}; st.parts.forEach(p => { if (PARTS[p.type].sw) swNow[p.id] = p.on; });
+    const hot = r.short ? shortPath(st.parts, st.wires, swNow) : [];
     svg.innerHTML = '';
     E('rect', { x: 0, y: 0, width: VW, height: VH, rx: 14, class: 'bd-bg' }, svg);
     // 線（同じ2端子の線は少しずらす）
@@ -82,7 +84,7 @@ export function createBoard(host, prob, opt = {}) {
     const ghostG = E('g', {}, svg);
     st.wires.forEach(w => {
       const key = [w.a, w.b].sort().join('|'); const k = seen[key] = (seen[key] ?? -1) + 1;
-      const d = wirePath(w, k), g = E('g', { class: 'wire' + (w.fixed ? ' fixed' : '') + (st.selWire === w.id ? ' sel' : '') + (st.marks && st.marks.wires.includes(w.id) ? ' bad' : ''), 'data-wire': w.id }, gW);
+      const d = wirePath(w, k), g = E('g', { class: 'wire' + (w.fixed ? ' fixed' : '') + (st.selWire === w.id ? ' sel' : '') + ((st.marks && st.marks.wires.includes(w.id)) || hot.includes(w.id) ? ' bad' : ''), 'data-wire': w.id }, gW);
       E('path', { d, class: 'w-hit' }, g);
       if (w.color === 'w') E('path', { d, class: 'w-edge' }, g);
       E('path', { d, class: 'w-core', stroke: WCOLOR[w.color || 'n'] }, g);
@@ -106,8 +108,10 @@ export function createBoard(host, prob, opt = {}) {
     }));
     if (r.short) {
       const src = st.parts.find(p => PARTS[p.type].src);
-      E('rect', { x: 8, y: 8, width: VW - 16, height: 44, rx: 10, class: 'short-bar' }, svg);
-      E('text', { x: VW / 2, y: 37, class: 'short-txt' }, svg).textContent = src.type === 'ac' ? 'ショート！ ブレーカーが落ちました' : 'ショート！ 電池が熱くなっています';
+      const bh = st.editable ? 64 : 44, by = VH - bh - 8;
+      E('rect', { x: 8, y: by, width: VW - 16, height: bh, rx: 10, class: 'short-bar' }, svg);
+      E('text', { x: VW / 2, y: by + 28, class: 'short-txt' }, svg).textContent = src.type === 'ac' ? 'ショート！ ブレーカーが落ちました' : 'ショート！ 電池が熱くなっています';
+      if (st.editable) E('text', { x: VW / 2, y: by + 50, class: 'short-sub' }, svg).textContent = '近道の線をタップして、はずそう';
     }
     st.last = r;
   }
