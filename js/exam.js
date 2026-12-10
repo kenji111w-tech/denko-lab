@@ -122,7 +122,7 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分', junban: '機器の並び順', ctvt: 'CT・VTの読み' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
@@ -151,7 +151,9 @@ export const ROAD = [
     { id: 'setti', title: '接地工事と電圧の区分', sub: 'A〜D種の抵抗値と使う所、B種の計算、低圧・高圧・特別高圧', topics: ['shuchi', 'bshu', 'kubun'] }] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [
     { id: 'seigyo', title: '電動機の制御回路', sub: '電磁接触器・熱動継電器・押しボタンと、自己保持の動き', topics: ['seigyo', 'jiko'],
-      memo: 'おぼえる表（制御回路）\n・電磁接触器（MC）：コイルに電流→電磁石で接点が閉じる\n・熱動継電器（THR）：過負荷が続くと働き、回路を切らせる（短絡の保護ではない）\n・電磁開閉器＝電磁接触器＋熱動継電器\n・停止ボタン＝b接点（押すと開く）、起動ボタン＝a接点（押すと閉じる）\n・自己保持：起動ボタンに電磁接触器の補助a接点を並列に。離しても回り続け、停止ボタンか熱動継電器で止まる' }] }
+      memo: 'おぼえる表（制御回路）\n・電磁接触器（MC）：コイルに電流→電磁石で接点が閉じる\n・熱動継電器（THR）：過負荷が続くと働き、回路を切らせる（短絡の保護ではない）\n・電磁開閉器＝電磁接触器＋熱動継電器\n・停止ボタン＝b接点（押すと開く）、起動ボタン＝a接点（押すと閉じる）\n・自己保持：起動ボタンに電磁接触器の補助a接点を並列に。離しても回り続け、停止ボタンか熱動継電器で止まる' },
+    { id: 'kessen', title: '高圧受電設備の結線', sub: '単線結線図の主な並び順、CT・VTから高圧側の電流・電圧を読む', topics: ['junban', 'ctvt'],
+      memo: 'おぼえる表（高圧受電設備の結線）\n・CB形の主な流れ：PAS（区分開閉器）→ VCT（取引用計器）→ DS（断路器）→ VCB（真空遮断器）→ 変圧器 → MCCB\n・CT（変流器）：一次の電流 ＝ 電流計の値 × 変流比（例 150/5 なら ×30）\n・VT（計器用変圧器）：6,600/110 V なら、一次の電圧 ＝ 電圧計の値 × 60' }] }
 ];
 // ---------- 第二種 学科：配電理論と配線設計 ----------
 // 600Vビニル絶縁電線（単線）の許容電流は、試験の問題で使われる値（1.6mm 27A・2.0mm 35A・2.6mm 48A）。電流減少係数は問題文に書く。
@@ -258,6 +260,30 @@ const SANSO = {
     const c = choices4(P, [V * I * pf / 1000, 3 * V * I * pf / 1000, Math.sqrt(3) * V * I / 1000, P / Math.sqrt(3)], ' kW', f1);
     return q({ topic: 'p3', text: `三相3線式の回路で、線間電圧 ${V} V、線電流 ${I} A、力率 ${pf.toFixed(1)} のとき、三相の消費電力 [kW] は（小数第1位まで）。`, ...c,
       explain: `三相電力 P ＝ √3 × V × I × 力率 ＝ √3 × ${V} × ${I} × ${pf.toFixed(1)} ≒ ${f1(P)} kW。` });
+  }
+};
+
+// ---------- 第一種 技能：高圧受電設備の結線 ----------
+// 並び順：関東電気保安協会パンフ（CBタイプのキュービクル：区分開閉器→高圧ケーブル→DS→VT→VCB→LBS→CT…→変圧器→MCCB）、東京電力「受電設備概要図」（VCTは区分開閉器のあと）、鳥取市 単線結線図（PAS→VCT→…）。主な流れだけを問う
+const CHAIN = ['PAS（区分開閉器）', 'VCT（取引用計器）', 'DS（断路器）', 'VCB（真空遮断器）', '変圧器', 'MCCB（低圧の配線用遮断器）'];
+const KESSEN = {
+  junban() {
+    const i = Math.floor(Math.random() * (CHAIN.length - 1)), ans = CHAIN[i + 1];
+    const ch = shuffle([ans, ...shuffle(CHAIN.filter(x => x !== ans && x !== CHAIN[i])).slice(0, 3)]);
+    return q({ topic: 'junban', text: `CB形の高圧受電設備で、電気は電柱から負荷へ順に流れる。主な流れで「${CHAIN[i]}」のすぐ負荷側にあるものは。`, choices: ch, answer: ch.indexOf(ans),
+      explain: `主な流れ：${CHAIN.join(' → ')}。（実際はこの間に VT・LA・CT・LBS なども入ります）` });
+  },
+  ctvt() {
+    if (Math.random() < 0.5) {
+      const [p1, s1] = pick([[50, 5], [100, 5], [150, 5], [200, 5], [300, 5]]), a = pick([1, 2, 3, 4]), I = a * p1 / s1;
+      const c = choices4(I, [a, a * s1, I / 2, I * 2], ' A', (x) => String(Math.round(x * 10) / 10));
+      return q({ topic: 'ctvt', text: `変流比 ${p1}/${s1} A の変流器（CT）の二次側につないだ電流計が ${a} A を示している。一次側（高圧の回路）の電流 [A] は。`, ...c,
+        explain: `CTは一次の電流を「${p1}：${s1}」の割合で小さくして二次側に出す。一次の電流 ＝ ${a} × ${p1} ÷ ${s1} ＝ ${I} A。` });
+    }
+    const v2 = pick([100, 105, 110]), V1 = v2 * 60;
+    const c = choices4(V1, [v2 * 6, V1 / 2, v2 * 110, V1 + 600], ' V', (x) => Math.round(x).toLocaleString());
+    return q({ topic: 'ctvt', text: `変圧比 6,600/110 V の計器用変圧器（VT）の二次側につないだ電圧計が ${v2} V を示している。一次側（高圧の回路）の電圧 [V] は。`, ...c,
+      explain: `VTの変圧比は 6,600 ÷ 110 ＝ 60。一次の電圧 ＝ ${v2} × 60 ＝ ${V1.toLocaleString()} V。` });
   }
 };
 
@@ -381,7 +407,7 @@ const KEKKAN = {
     ['電線を折り曲げると、心線が見える傷が絶縁被覆にある', 'ケーブルの外装に、小さな擦り傷がある程度（折り曲げても中の被覆は見えない）'],
     ['ケーブルの外装に、20mm以上の縦の割れがある', null]]
 };
-const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分' };
+const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分', junban: '機器の並び順', ctvt: 'CT・VTの読み' };
 const KOK = Object.values(KEKKAN).flat().map(x => x[1]).filter(Boolean);
 const KNG = Object.values(KEKKAN).flat().map(x => x[0]);
 function kekkanQ(t) {
@@ -413,7 +439,7 @@ const WORK = {
     ['ケーブル工事で、ケーブルがガス管と近くなるときは、ガス管にふれないようにする', ['ケーブル工事で、ケーブルはガス管にふれていてもよい', 'ケーブル工事で、ケーブルをガス管にそわせて束ねて固定する']],
     ['ケーブル工事で、ケーブルが水道管と近くなるときは、水道管にふれないようにする', ['ケーブル工事で、ケーブルを水道管に巻き付けて固定してよい']]]
 };
-const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分' };
+const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分', junban: '機器の並び順', ctvt: 'CT・VTの読み' };
 function workQ(t) {
   const [right, wrongs] = pick(WORK[t]);
   const others = Object.values(WORK).flat().filter(x => x[0] !== right).map(x => pick(x[1]));
@@ -526,7 +552,7 @@ const INSPECT = {
       explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
   }
 };
-export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ, HENATSU, SETTI);
+export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ, HENATSU, SETTI, KESSEN);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -539,4 +565,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYO, SEIGYOQ, runSeq, HENATSU, SETTI, SHUCHI };
+export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYO, SEIGYOQ, runSeq, HENATSU, SETTI, SHUCHI, KESSEN, CHAIN };
