@@ -9,6 +9,8 @@ import { PICS, picsIn } from './pics.js';
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
+// 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
+const APP_VERSION = '2026.12.10-2';
 const FUTURE = [];
 
 let save = load();
@@ -105,7 +107,8 @@ function title() {
     h('button', { cls: 'btn primary big', on: { click: map } }, started ? 'つづきから' : 'はじめる'),
     h('button', { cls: 'btn', on: { click: words } }, 'ことば（用語）'),
     h('button', { cls: 'btn', on: { click: () => { save.big = !save.big; store(); applySize(); title(); } } }, '文字の大きさ：' + (save.big ? '大きい' : 'ふつう')),
-    h('p', { cls: 'note' }, '非公式の学習アプリです。実際の電気工事は、電気工事士の資格が必要です。')));
+    h('p', { cls: 'note' }, '非公式の学習アプリです。実際の電気工事は、電気工事士の資格が必要です。'),
+    h('p', { cls: 'note ver' }, '版 ' + APP_VERSION + '（新しい版にならないときは、ページを読みこみ直してください）')));
 }
 
 // ---------- 章の地図 ----------

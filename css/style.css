@@ -249,3 +249,4 @@ html.big .actions .btn { font-size:.92rem; padding-left:6px; padding-right:6px; 
 .msg .todo-in { font-weight:700; color:#a35400; }
 .ghost.ghost-edge { stroke-width:8; opacity:.6; }
 .ghost.ghost-w { stroke-width:4; opacity:1; }
+.note.ver { font-size:.8rem; opacity:.7; }
