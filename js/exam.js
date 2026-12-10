@@ -122,7 +122,7 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
@@ -143,7 +143,9 @@ export const ROAD = [
       memo: '複線図の手順（技能試験の考え方）\n① 白：電源の白 → 電灯・コンセントのW\n② 黒：電源の黒 → スイッチ・コンセント（3路なら片方の0）\n③ 渡り線：3路の1と1、3と3\n④ 帰り線：スイッチ（もう片方の3路の0）→ 電灯\n⑤ つなぎ目の本数を数えて、リングスリーブ（または差込形コネクタ）を決める\n※このアプリでは電線はすべて 1.6 mm として考えます' },
     { id: 'kekkan', title: '欠陥さがし', sub: '仕上がりを見て、欠陥かどうか見分ける（試験センターの判断基準）', topics: ['ksleeve', 'kconn', 'kterm', 'kcable'] }] },
   { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [
-    { id: 'koatsu', title: '高圧受電設備の機器', sub: '単線結線図の略号と、機器の役目', topics: ['ryaku', 'yakume'] }] },
+    { id: 'koatsu', title: '高圧受電設備の機器', sub: '単線結線図の略号と、機器の役目', topics: ['ryaku', 'yakume'] },
+    { id: 'sanso', title: '三相交流の計算', sub: 'Y結線・Δ結線の電流、三相電力', topics: ['ystar', 'delta', 'p3'],
+      memo: 'おぼえる公式（三相交流）\n・Y結線：1相の電圧＝線間電圧÷√3、線電流＝相電流\n・Δ結線：1相の電圧＝線間電圧、線電流＝相電流×√3\n・三相電力：P ＝ 3 ×（1相の電力）＝ √3 × V × I × 力率\n・同じ抵抗なら、Δ結線の電力はY結線の3倍\n・√3 ≒ 1.73' }] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [] }
 ];
 // ---------- 第二種 学科：配電理論と配線設計 ----------
@@ -182,6 +184,37 @@ const DESIGN = {
     const c = choices4(P, [I * I * r, 3 * I * I * r, 2 * I * r, 4 * I * I * r], ' W');
     return q({ topic: 'loss', text: three ? `単相3線式の回路で、電線1線あたりの抵抗が ${r} Ω、両側の負荷に同じ ${I} A が流れている（中性線には電流が流れない）。この配線の電力損失 [W] は。` : `単相2線式の回路で、電線1線あたりの抵抗が ${r} Ω、負荷電流が ${I} A のとき、この配線の電力損失 [W] は。`, ...c,
       explain: `電線1本での損失は I² × r。` + (three ? `中性線には流れないので、外側の2線ぶん：2 × ${I}² × ${r} ＝ ${r2(P)} W。` : `行きと帰りの2線ぶん：2 × ${I}² × ${r} ＝ ${r2(P)} W。`) });
+  }
+};
+
+// ---------- 第一種 学科：三相交流の計算 ----------
+// Y結線：相電圧＝線間電圧÷√3、線電流＝相電流。Δ結線：相電圧＝線間電圧、線電流＝√3×相電流。三相電力＝3×（1相の電力）＝√3×V×I×力率
+const f1 = (x) => (Math.round(x * 10) / 10).toFixed(1);
+const SANSO = {
+  ystar() {
+    const V = pick([200, 400]), R = pick([5, 10, 20]), I = V / Math.sqrt(3) / R;
+    const c = choices4(I, [V / R, Math.sqrt(3) * V / R, V / 3 / R, I / Math.sqrt(3)], ' A', f1);
+    return q({ topic: 'ystar', text: `線間電圧 ${V} V の三相交流電源に、1相あたり ${R} Ω の抵抗をY結線（スター結線）でつないだ。線電流 [A] は（小数第1位まで）。`, ...c,
+      explain: `Y結線では、1相の抵抗にかかる電圧は線間電圧の 1/√3：${V} ÷ √3 ≒ ${f1(V / Math.sqrt(3))} V。線電流＝相電流＝ ${f1(V / Math.sqrt(3))} ÷ ${R} ≒ ${f1(I)} A。` });
+  },
+  delta() {
+    const V = pick([200, 400]), R = pick([5, 10, 20]), Ip = V / R, I = Math.sqrt(3) * Ip;
+    const c = choices4(I, [Ip, 3 * Ip, Ip / Math.sqrt(3), V / Math.sqrt(3) / R], ' A', f1);
+    return q({ topic: 'delta', text: `線間電圧 ${V} V の三相交流電源に、1相あたり ${R} Ω の抵抗をΔ結線（デルタ結線）でつないだ。線電流 [A] は（小数第1位まで）。`, ...c,
+      explain: `Δ結線では、1相の抵抗に線間電圧がそのままかかる：相電流＝ ${V} ÷ ${R} ＝ ${f1(Ip)} A。線電流は相電流の √3 倍：${f1(Ip)} × √3 ≒ ${f1(I)} A。` });
+  },
+  p3() {
+    if (Math.random() < 0.5) {
+      const V = 200, R = pick([5, 10, 20]), delta = Math.random() < 0.5;
+      const Vp = delta ? V : V / Math.sqrt(3), P = 3 * Vp * Vp / R / 1000, other = 3 * (delta ? V / Math.sqrt(3) : V) ** 2 / R / 1000;
+      const c = choices4(P, [other, P / 3, P * Math.sqrt(3), P / Math.sqrt(3)], ' kW', f1);
+      return q({ topic: 'p3', text: `線間電圧 200 V の三相交流電源に、1相あたり ${R} Ω の抵抗を${delta ? 'Δ結線' : 'Y結線'}でつないだ。全体の消費電力 [kW] は（小数第1位まで）。`, ...c,
+        explain: `1相の抵抗にかかる電圧は ${delta ? '200 V（Δ結線は線間電圧そのまま）' : '200 ÷ √3 ≒ 115.5 V（Y結線）'}。1相の電力＝V²÷R、全体はその3倍：3 × ${delta ? '200²' : '(200/√3)²'} ÷ ${R} ≒ ${f1(P)} kW。${delta ? 'Y結線の3倍' : 'Δ結線の1/3'}になることも覚えておくと便利。` });
+    }
+    const V = pick([200, 400]), I = pick([10, 20, 30, 50]), pf = pick([0.8, 0.9, 1.0]), P = Math.sqrt(3) * V * I * pf / 1000;
+    const c = choices4(P, [V * I * pf / 1000, 3 * V * I * pf / 1000, Math.sqrt(3) * V * I / 1000, P / Math.sqrt(3)], ' kW', f1);
+    return q({ topic: 'p3', text: `三相3線式の回路で、線間電圧 ${V} V、線電流 ${I} A、力率 ${pf.toFixed(1)} のとき、三相の消費電力 [kW] は（小数第1位まで）。`, ...c,
+      explain: `三相電力 P ＝ √3 × V × I × 力率 ＝ √3 × ${V} × ${I} × ${pf.toFixed(1)} ≒ ${f1(P)} kW。` });
   }
 };
 
@@ -249,7 +282,7 @@ const KEKKAN = {
     ['電線を折り曲げると、心線が見える傷が絶縁被覆にある', 'ケーブルの外装に、小さな擦り傷がある程度（折り曲げても中の被覆は見えない）'],
     ['ケーブルの外装に、20mm以上の縦の割れがある', null]]
 };
-const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目' };
+const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力' };
 const KOK = Object.values(KEKKAN).flat().map(x => x[1]).filter(Boolean);
 const KNG = Object.values(KEKKAN).flat().map(x => x[0]);
 function kekkanQ(t) {
@@ -281,7 +314,7 @@ const WORK = {
     ['ケーブル工事で、ケーブルがガス管と近くなるときは、ガス管にふれないようにする', ['ケーブル工事で、ケーブルはガス管にふれていてもよい', 'ケーブル工事で、ケーブルをガス管にそわせて束ねて固定する']],
     ['ケーブル工事で、ケーブルが水道管と近くなるときは、水道管にふれないようにする', ['ケーブル工事で、ケーブルを水道管に巻きつけて固定してよい']]]
 };
-const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目' };
+const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力' };
 function workQ(t) {
   const [right, wrongs] = pick(WORK[t]);
   const others = Object.values(WORK).flat().filter(x => x[0] !== right).map(x => pick(x[1]));
@@ -393,7 +426,7 @@ const INSPECT = {
       explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
   }
 };
-export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ);
+export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -406,4 +439,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ };
+export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO };
