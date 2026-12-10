@@ -224,3 +224,4 @@ main { padding:12px 14px; }
 .review-q { background:#fff; border-left:5px solid var(--ok); border-radius:10px; padding:8px 12px; margin:8px 0; } .review-q.ng { border-left-color:var(--ng); } .review-q p { margin:4px 0; }
 .formulas div { white-space:pre-line; line-height:1.7; }
 .chap.unit { grid-template-columns:1fr auto; width:100%; margin:4px 0; }
+.exam-q p, .review-q p { white-space:pre-line; }
