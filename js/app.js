@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.10-3';
+const APP_VERSION = '2026.12.10-4';
 const FUTURE = [];
 
 let save = load();
@@ -678,6 +678,17 @@ function problemView(n, prob, ctx) {
       fb.className = 'feedback ok';
       fb.append(h('b', {}, '正解！'), h('p', {}, okText(prob)), prob.parts.some(p => PARTS[p.type].sw) ? h('p', { cls: 'small' }, 'スイッチをタップして、点いたり消えたりするのを確かめてみよう。') : '');
       bd.mark(null); bd.ghost(null); result(true); checkBtn.hidden = true; hintBtn.hidden = true;
+      // 練習では、お手本の配線とくらべられる（正しいつなぎ方は1つとは限らない）
+      if (!testMode && prob.kind === 'build' && prob.solution && prob.solution.length) {
+        const key = ws => ws.map(w => [w.a, w.b].sort().join('~')).sort().join('|');
+        const fixedW = prob.wires || [], mine = st.wires.filter(w => !fixedW.some(f => f.id === w.id));
+        const same = key(mine) === key(prob.solution);
+        const host = h('div', { cls: 'board-host' });
+        fb.append(h('p', { cls: 'small' }, same ? 'あなたのつなぎ方は、お手本と同じです。' : 'お手本とはちがうつなぎ方ですが、正解です。正しいつなぎ方は1つとは限りません。お手本とくらべてみよう。'));
+        const d = h('details', { cls: 'model-ans' }, h('summary', {}, 'お手本のつなぎ方を見る'), host);
+        d.addEventListener('toggle', () => { if (d.open && !host.firstChild) createBoard(host, Object.assign({}, prob, { wires: fixedW.concat(prob.solution) }), { locked: false, editable: false }); });
+        fb.append(d);
+      }
     } else {
       const pr = r.problems[0];
       fb.className = 'feedback ng';
