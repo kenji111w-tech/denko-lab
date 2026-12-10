@@ -482,12 +482,17 @@ export function searchSymptoms(q) {
     return { sy, sc };
   }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).map(x => x.sy);
 }
+const DANGER = ['焦げ', 'こげ', '煙', 'けむり', '火花', 'バチバチ', '燃え', 'もえ', '熱い', 'あつい', '熱く', '溶け', '感電', 'ビリビリ', 'ビリッ', 'しびれ', '漏電', 'ろうでん', '発火', '火事'];
 function search(q) {
   const input = h('input', { type: 'search', cls: 'search-in', placeholder: '例：電灯がつかない', 'aria-label': '症状を入れる', value: q });
   const res = h('div', { cls: 'search-res' });
   const run = () => {
     const v = input.value.trim(); res.innerHTML = '';
     const hits = v ? searchSymptoms(v) : SYMPTOMS;
+    // 危ないサイン（焦げ・煙・火花・熱い・感電など）は、練習より先に安全の案内を出す
+    if (v && DANGER.some(w => kana(v).includes(kana(w)))) res.append(h('div', { cls: 'feedback ng danger-note' }, h('b', {}, '⚠ 危ないサインです'),
+      h('p', {}, '焦げたにおい・煙・火花・コンセントや器具が熱い・さわるとビリッとする、などは火事や感電のおそれがあります。その器具を使うのをやめ、できればブレーカーを切って、電気工事店や電力会社などに相談しましょう。自分で分解したり直したりしないでください。'),
+      h('p', { cls: 'small' }, 'このアプリの症状さがしは、練習用です。')));
     if (v && !hits.length) res.append(h('p', { cls: 'guide' }, '見つかりませんでした。ことばを変えてみよう（例：「電灯 つかない」「コンセント 使えない」「ブレーカー 落ちる」）。下は登録している症状の全部です。'));
     (hits.length ? hits : SYMPTOMS).forEach(sy => res.append(h('div', { cls: 'sym' }, h('b', {}, sy.title),
       h('p', { cls: 'small' }, 'どこを見る？（この順に）'), h('ol', {}, sy.guide.map(g => h('li', {}, g))),
@@ -749,4 +754,4 @@ function words() {
 title();
 
 // 点検用（画面を直接開くため。ふだんの動きには関係しない）
-window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen };
+window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen, diagFor };
