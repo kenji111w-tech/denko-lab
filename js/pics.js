@@ -116,12 +116,63 @@ export const PICS = {
     note: '押して操作するボタン。起動用はふつう緑色（押すと閉じる a接点）、停止用はふつう赤色（押すと開く b接点）。',
     svg: W(`<rect x="40" y="40" width="160" height="80" rx="10" fill="#eef0f2" ${LINE}/><circle cx="85" cy="80" r="22" fill="#2fa65a" ${LINE}/><circle cx="155" cy="80" r="22" fill="#d9363e" ${LINE}/>
       <text x="85" y="135" font-size="12" text-anchor="middle">起動</text><text x="155" y="135" font-size="12" text-anchor="middle">停止</text>`)
+  },
+  '検電器': {
+    note: 'ペンのような形。先を電線や端子に当てると、電圧がかかっていれば光ったり音が鳴ったりする。電気が来ているかを確かめる道具。',
+    svg: W(`<path d="M40 110 L170 44 L186 60 L56 126 Z" fill="#f2c14e" ${LINE}/><path d="M170 44 L210 24 L216 34 L186 60 Z" fill="#e9eef3" ${LINE}/><path d="M210 24 L232 14 L226 30 Z" fill="${DARK}"/>
+      <circle cx="198" cy="34" r="12" fill="#ff5a4e" opacity=".35"/><circle cx="198" cy="34" r="5" fill="#ff5a4e"/><rect x="60" y="96" width="40" height="10" fill="${DARK}" transform="rotate(-27 80 101)"/>`)
+  },
+  'テスター': {
+    note: '箱の画面に数字が出て、ダイヤルで「電圧」「導通」などを選ぶ。赤と黒の2本の棒（テストリード）を2か所に当てて測る（回路計）。',
+    svg: W(`<rect x="40" y="10" width="100" height="130" rx="10" fill="#f2c14e" ${LINE}/><rect x="54" y="22" width="72" height="34" rx="4" fill="#cfe3d0" ${LINE}/><text x="90" y="46" font-size="18" text-anchor="middle" font-family="monospace">100.2</text>
+      <circle cx="90" cy="96" r="22" fill="#fff" ${LINE}/><path d="M90 96 L90 76" stroke="${DARK}" stroke-width="5" stroke-linecap="round"/><text x="90" y="132" font-size="10" text-anchor="middle">V ・ 導通</text>
+      <path d="M140 110 C170 110 170 60 200 50" fill="none" stroke="#d33" stroke-width="4"/><path d="M140 120 C180 125 190 100 210 96" fill="none" stroke="${DARK}" stroke-width="4"/><path d="M200 50 L230 40" stroke="#d33" stroke-width="6" stroke-linecap="round"/><path d="M210 96 L234 90" stroke="${DARK}" stroke-width="6" stroke-linecap="round"/>`)
+  },
+  'ジョイントボックス': {
+    note: '天井裏などに置く、ふた付きの箱。電線どうしのつなぎ目（リングスリーブや差込形コネクタ）を、この中に収める。',
+    svg: W(`<ellipse cx="120" cy="90" rx="80" ry="34" fill="#e9eef3" ${LINE}/><rect x="40" y="60" width="160" height="30" fill="#e9eef3"/><path d="M40 60 L40 90 M200 60 L200 90" ${LINE}/><ellipse cx="120" cy="60" rx="80" ry="30" fill="#f6f8fa" ${LINE}/>
+      <path d="M0 80 L44 80 M196 80 L240 80 M90 112 L80 146 M150 112 L160 146" stroke="#d9d9d9" stroke-width="9" stroke-linecap="round"/><text x="120" y="64" font-size="12" text-anchor="middle">ふた</text>`)
+  },
+  'クランプ形電流計': {
+    note: '先にカニのはさみのような輪（クランプ）がある。電線を1本だけはさむと、回路を切らずに電流が測れる。',
+    svg: W(`<rect x="70" y="60" width="70" height="86" rx="10" fill="#f2c14e" ${LINE}/><rect x="80" y="72" width="50" height="24" rx="3" fill="#cfe3d0" ${LINE}/><text x="105" y="90" font-size="14" text-anchor="middle" font-family="monospace">8.5A</text>
+      <path d="M78 60 C60 10 150 -6 150 40 C150 56 140 60 132 60" fill="none" stroke="${DARK}" stroke-width="12" stroke-linecap="round"/><path d="M0 34 L240 34" stroke="#d33" stroke-width="6"/>`)
+  },
+  '絶縁抵抗計': {
+    note: '目もり（MΩ）のある箱に、測るための線が付いている。電線と大地の間などの絶縁抵抗を測る（メガーともいう）。',
+    svg: W(`<rect x="40" y="16" width="120" height="120" rx="10" fill="#eef0f2" ${LINE}/><path d="M60 70 A40 40 0 0 1 140 70" fill="#fff" ${LINE}/><path d="M100 70 L124 42" stroke="#d33" stroke-width="3"/>
+      <text x="82" y="66" font-size="11" text-anchor="middle">MΩ</text><rect x="70" y="96" width="60" height="22" rx="5" fill="#3b7dd8" ${LINE}/><text x="100" y="111" font-size="11" text-anchor="middle" fill="#fff">測定</text>
+      <path d="M160 60 C190 60 200 40 230 40" fill="none" stroke="#d33" stroke-width="4"/><path d="M160 100 C190 100 200 120 230 120" fill="none" stroke="${DARK}" stroke-width="4"/>`)
+  },
+  '接地抵抗計': {
+    note: '箱から長い線が何本か出ている。補助の電極を地面に打ち込んで、接地極と大地の間の抵抗（接地抵抗）を測る（アーステスタ）。',
+    svg: W(`<rect x="14" y="20" width="70" height="60" rx="8" fill="#eef0f2" ${LINE}/><text x="49" y="56" font-size="16" text-anchor="middle">Ω</text><path d="M0 112 L240 112" stroke="#8a6a44" stroke-width="3"/>
+      <path d="M110 98 L110 140 M165 98 L165 140 M220 98 L220 140" stroke="${DARK}" stroke-width="5"/>
+      <path d="M84 40 C100 40 104 70 110 98" fill="none" stroke="#2a7" stroke-width="3"/><path d="M84 52 C130 52 155 70 165 98" fill="none" stroke="#e0a020" stroke-width="3"/><path d="M84 64 C170 56 210 70 220 98" fill="none" stroke="#d33" stroke-width="3"/>
+      <text x="110" y="150" font-size="9" text-anchor="middle">接地極</text><text x="192" y="150" font-size="9" text-anchor="middle">補助の電極</text>`)
+  },
+  '分電盤': {
+    note: '家の電気の入口にある箱。大もとのブレーカー（主幹）と、部屋ごとの回路のブレーカーが並んでいる。',
+    svg: W(`<rect x="20" y="10" width="200" height="130" rx="8" fill="#f6f8fa" ${LINE}/><rect x="34" y="30" width="44" height="80" rx="4" fill="#e9eef3" ${LINE}/><rect x="48" y="52" width="16" height="26" rx="3" fill="${DARK}"/><text x="56" y="128" font-size="10" text-anchor="middle">主幹</text>
+      ${[0, 1, 2, 3, 4].map(i => `<rect x="${92 + i * 24}" y="40" width="20" height="60" rx="3" fill="#e9eef3" ${LINE}/><rect x="${97 + i * 24}" y="58" width="10" height="16" rx="2" fill="${DARK}"/>`).join('')}<text x="150" y="128" font-size="10" text-anchor="middle">回路ごとのブレーカー</text>`)
+  },
+  '配線用遮断器': {
+    note: 'レバーの付いた小さな箱（ブレーカー）。電流が流れすぎたりショートしたりすると、自動で「切」になって回路を止める。',
+    svg: W(`<rect x="80" y="10" width="80" height="130" rx="8" fill="#f6f8fa" ${LINE}/><rect x="104" y="50" width="32" height="50" rx="4" fill="#e9eef3" ${LINE}/><rect x="110" y="54" width="20" height="24" rx="3" fill="${DARK}"/>
+      <text x="120" y="40" font-size="11" text-anchor="middle">入</text><text x="120" y="118" font-size="11" text-anchor="middle">切</text><text x="120" y="134" font-size="10" text-anchor="middle">20A</text>`)
+  },
+  '3路スイッチ': {
+    note: '見た目はふつうのスイッチと同じだが、裏の端子が3つ（0・1・3）ある。2か所で同じ電灯を点けたり消したりするときに使う。',
+    svg: W(`<rect x="30" y="20" width="80" height="110" rx="8" fill="#f4f4f0" ${LINE}/><rect x="48" y="40" width="44" height="70" rx="5" fill="#fff" ${LINE}/><path d="M48 75 L92 75" stroke="#ccc"/><text x="70" y="148" font-size="10" text-anchor="middle">表</text>
+      <rect x="140" y="20" width="80" height="110" rx="8" fill="#e9eef3" ${LINE}/>${[['0', 50], ['1', 80], ['3', 110]].map(([t, y]) => `<circle cx="164" cy="${y}" r="7" fill="${METAL}" ${LINE}/><text x="196" y="${y + 4}" font-size="13" text-anchor="middle">${t}</text>`).join('')}<text x="180" y="148" font-size="10" text-anchor="middle">裏（端子3つ）</text>`)
   }
 };
 // 文の中にある名前（長いものを先に）を見つける。「呼び線挿入器」の中の「呼び線」などは数えない
-const KEYS = Object.keys(PICS).sort((a, b) => b.length - a.length);
+// ほかの呼び方（文の中でこの名前が出たら、右の絵を出す）
+const ALIAS = { 'ブレーカー': '配線用遮断器', 'サーマルリレー': '熱動継電器', 'メガー': '絶縁抵抗計', 'アーステスタ': '接地抵抗計', '回路計': 'テスター', 'ほたるスイッチ': '位置表示灯内蔵スイッチ' };
+const KEYS = [...Object.keys(PICS), ...Object.keys(ALIAS)].sort((a, b) => b.length - a.length);
 export function picsIn(text) {
   const found = []; let rest = text;
-  for (const k of KEYS) if (rest.includes(k)) { found.push(k); rest = rest.split(k).join('□'); }
-  return found;
+  for (const k of KEYS) { const at = rest.indexOf(k); if (at < 0) continue; const c = ALIAS[k] || k; const f = found.find(x => x.c === c); if (f) f.at = Math.min(f.at, at); else found.push({ c, at }); rest = rest.split(k).join('□'.repeat(k.length)); }
+  return found.sort((a, b) => a.at - b.at).map(x => x.c);
 }
