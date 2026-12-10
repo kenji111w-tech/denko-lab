@@ -75,11 +75,15 @@ const picBtns = (text) => { const ks = picsIn(text); return ks.length ? h('div',
 // 同じ絵のボタンは表の中で1回だけ。1行に2つ以上あるときは、どの絵かわかるように名前を付ける
 function richPics(text) {
   const frag = document.createDocumentFragment(), shown = new Set();
-  text.split('\n').forEach((line, i) => {
-    if (i) frag.append(h('br'));
-    frag.append(rich(line));
+  text.split('\n').forEach((line) => {
+    const head = /^(おぼえる(表|公式)|複線図の手順)/.test(line), sub = /^【[^】]+】$/.test(line), li = /^[・①-⑨※]/.test(line);
+    const row = h('div', { cls: head ? 'memo-h' : sub ? 'memo-sub' : li ? 'memo-li' : 'memo-p' });
+    if (sub) row.append(line.slice(1, -1));
+    else if (li && line.startsWith('・') && /^・[^：]{1,24}：/.test(line)) { const i = line.indexOf('：'); row.append('・', h('b', {}, line.slice(1, i)), rich(line.slice(i))); }
+    else row.append(rich(line));
     const ks = picsIn(line.split('：')[0]).filter(k => !shown.has(k));
-    ks.forEach(k => { shown.add(k); frag.append(' ', h('button', { cls: 'pic-btn sm', on: { click: () => picPop(k) } }, ks.length > 1 ? '🖼 ' + k : '🖼 絵')); });
+    ks.forEach(k => { shown.add(k); row.append(' ', h('button', { cls: 'pic-btn sm', on: { click: () => picPop(k) } }, ks.length > 1 ? '🖼 ' + k : '🖼 絵')); });
+    frag.append(row);
   });
   return frag;
 }

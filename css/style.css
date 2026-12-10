@@ -240,3 +240,9 @@ main { padding:12px 14px; }
 .actions .btn { word-break:keep-all; overflow-wrap:anywhere; line-height:1.25; }
 html.big .actions .btn { font-size:.92rem; padding-left:6px; padding-right:6px; }
 .board-host { -webkit-touch-callout:none; }
+/* おぼえる表：見出し・小見出し・1行ずつの区切り */
+.formulas div.memo-h { font-weight:700; color:#1d3d63; margin:10px 0 2px; padding-bottom:4px; border-bottom:2px solid #c9d6e6; }
+.formulas div.memo-h:first-child { margin-top:0; }
+.formulas div.memo-sub { font-weight:700; color:#1d5fa8; margin:8px 0 0; }
+.formulas div.memo-li { padding:5px 0 5px 1em; text-indent:-1em; border-bottom:1px dashed #e1e6ec; }
+.formulas div.memo-p { padding:4px 0; }
