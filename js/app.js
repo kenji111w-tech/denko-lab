@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.10-6';
+const APP_VERSION = '2026.12.11-1';
 const FUTURE = [];
 
 let save = load();
