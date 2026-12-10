@@ -232,3 +232,4 @@ main { padding:12px 14px; }
 .pic-btn.sm { padding:2px 10px; font-size:.82rem; vertical-align:middle; }
 .pic-big { background:#fbfaf6; border:1px solid var(--line); border-radius:12px; padding:8px; margin:6px 0 8px; }
 .pic-big svg { width:100%; height:auto; display:block; }
+.chap.all-mock { border-style:dashed; border-color:#1d5fa8; background:#f3f8fe; }
