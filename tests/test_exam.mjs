@@ -1,5 +1,5 @@
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { THEORY, ZU, INSPECT } from '../js/exam.js';
+import { THEORY, ZU, INSPECT, DESIGN } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -37,5 +37,18 @@ for (let k = 0; k < 2000; k++) {
   if (a.choices[a.answer] !== want) fail('insul', a);
   const e = INSPECT.earth(); n++; if (e.choices[e.answer] !== (e.text.includes('0.5 秒以内') && !e.text.includes('施設していない') ? '500 Ω' : '100 Ω')) fail('earth', e);
   const m = INSPECT.meter(); n++; if (new Set(m.choices).size !== 4) fail('meter', m);
+}
+// 配線設計：問題文の数字から別に計算
+const BI = { '1.6': 27, '2.0': 35, '2.6': 48 };
+for (let k = 0; k < 3000; k++) {
+  const a = DESIGN.allow(); n++; const d = a.text.match(/直径 ([\d.]+) mm/)[1], kk = +a.text.match(/係数は ([\d.]+)/)[1];
+  const w = BI[d] * kk; if (w - Math.floor(w) >= 0.7) fail('allow ambiguous', a); if (parseFloat(a.choices[a.answer]) !== Math.floor(w)) fail('allow', a);
+  const b = DESIGN.branch(); n++; const bb = +b.text.match(/定格電流 (\d+) A/)[1];
+  const want = b.text.includes('太さ') ? { 20: '直径1.6mm以上', 30: '直径2.6mm（断面積5.5mm²）以上', 40: '断面積8mm²以上' }[bb] : { 20: '20A以下', 30: '20A以上30A以下', 40: '30A以上40A以下' }[bb];
+  if (b.choices[b.answer] !== want || new Set(b.choices).size !== 4) fail('branch', b);
+  const v = DESIGN.vdrop(); n++; const vr = +v.text.match(/抵抗が ([\d.]+) Ω/)[1], vi = +v.text.match(/(\d+) A/)[1];
+  if (Math.abs(parseFloat(v.choices[v.answer]) - (v.text.includes('単相3線式') ? 1 : 2) * vi * vr) > 1e-9) fail('vdrop', v);
+  const l = DESIGN.loss(); n++; const lr = +l.text.match(/抵抗が ([\d.]+) Ω/)[1], li = +l.text.match(/(\d+) A/)[1];
+  if (Math.abs(parseFloat(l.choices[l.answer]) - 2 * li * li * lr) > 1e-9) fail('loss', l);
 }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);

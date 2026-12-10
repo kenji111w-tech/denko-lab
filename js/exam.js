@@ -121,13 +121,14 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
   { id: 'k2g', title: '第二種 学科', sub: '四肢択一。一般問題約30問＋配線図問題約20問、60点以上で合格', units: [
     { id: 'theory', title: '電気の基礎理論（計算）', sub: 'オームの法則・合成抵抗・電力・電力量・電線の抵抗', topics: Object.keys(THEORY), memo: 'FORMULAS' },
-    { id: 'design', title: '配電理論と配線設計', sub: '電圧降下・許容電流・分岐回路' },
+    { id: 'design', title: '配電理論と配線設計', sub: '許容電流・分岐回路・電圧降下・電力損失', topics: ['allow', 'branch', 'vdrop', 'loss'],
+      memo: 'おぼえる表（配線設計）\n・許容電流（600Vビニル絶縁電線・単線）：1.6 mm 27 A、2.0 mm 35 A、2.6 mm 48 A。管に入れたら電流減少係数をかける（問題に書いてある）\n・分岐回路：20 A遮断器＝電線1.6 mm以上・コンセント20 A以下／30 A＝2.6 mm以上・20〜30 A／40 A＝8 mm²以上・30〜40 A\n・電圧降下：単相2線式は 2 × I × r、つり合った単相3線式は I × r（中性線に流れない）\n・電力損失：どちらも 2 × I² × r' },
     { id: 'parts', title: '機器・器具・材料と工具', sub: '写真と名前・使い方' },
     { id: 'work', title: '電気工事の施工方法', sub: '工事の種類と決まり' },
     { id: 'inspect', title: '検査方法', sub: '絶縁抵抗・接地抵抗・測定器', topics: ['insul', 'earth', 'meter'],
@@ -142,6 +143,45 @@ export const ROAD = [
   { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [] }
 ];
+// ---------- 第二種 学科：配電理論と配線設計 ----------
+// 600Vビニル絶縁電線（単線）の許容電流は、試験の問題で使われる値（1.6mm 27A・2.0mm 35A・2.6mm 48A）。電流減少係数は問題文に書く。
+// 小数点以下の扱いで答えが割れる組（1.6mm×0.70＝18.9、2.6mm×0.56＝26.88）は出さない
+const BASE_I = { '1.6': 27, '2.0': 35, '2.6': 48 };
+const ALLOW = [['1.6', 4, 0.63], ['1.6', 5, 0.56], ['2.0', 3, 0.70], ['2.0', 4, 0.63], ['2.0', 5, 0.56], ['2.6', 3, 0.70], ['2.6', 4, 0.63]];
+// 分岐回路：配線用遮断器の定格 → 電線の太さ・つなげるコンセントの定格
+const BRANCH = [[20, '直径1.6mm以上', '20A以下'], [30, '直径2.6mm（断面積5.5mm²）以上', '20A以上30A以下'], [40, '断面積8mm²以上', '30A以上40A以下']];
+const DESIGN = {
+  allow() {
+    const [d, n, k] = pick(ALLOW), A = Math.floor(BASE_I[d] * k);
+    const others = [Math.floor(BASE_I[d] * 0.7), Math.floor(BASE_I[d] * 0.63), Math.floor(BASE_I[d] * 0.56), BASE_I[d], Math.floor(BASE_I[d] * k * 0.7)].filter(x => x !== A);
+    const c = choices4(A, others, '');
+    return q({ topic: 'allow', text: `金属管による低圧屋内配線工事で、管内に直径 ${d} mm の600Vビニル絶縁電線（軟銅線）${n} 本を収めた。電線1本あたりの許容電流 [A] は。ただし、周囲温度は30℃以下、電流減少係数は ${k.toFixed(2)} とする。`, ...c,
+      explain: `直径 ${d} mm の許容電流は ${BASE_I[d]} A（1.6 mm 27 A・2.0 mm 35 A・2.6 mm 48 A を覚える）。管に入れると熱がこもるので、係数をかける：${BASE_I[d]} × ${k.toFixed(2)} ＝ ${r2(BASE_I[d] * k)} → ${A} A。` });
+  },
+  branch() {
+    const [b, wire, out] = pick(BRANCH), ask = Math.random() < 0.5 ? 'wire' : 'out';
+    const opts = ask === 'wire' ? BRANCH.map(x => x[1]).concat(['直径2.0mm以上']) : BRANCH.map(x => x[2]).concat(['15A以下']);
+    const sh = shuffle(opts);
+    return q({ topic: 'branch', text: ask === 'wire' ? `定格電流 ${b} A の配線用遮断器で保護される分岐回路の電線（軟銅線）の太さとして、決まりに合うものは。` : `定格電流 ${b} A の配線用遮断器で保護される分岐回路に、つなぐことができるコンセントの定格電流は。`,
+      choices: sh, answer: sh.indexOf(ask === 'wire' ? wire : out),
+      explain: `${b} A の配線用遮断器 → 電線は${wire}、コンセントは${out}。おぼえる組：20 A＝1.6 mm・20 A以下、30 A＝2.6 mm・20〜30 A、40 A＝8 mm²・30〜40 A。` });
+  },
+  vdrop() {
+    const three = Math.random() < 0.5, I = pick([10, 15, 20, 25, 30]), r = pick([0.05, 0.1, 0.15, 0.2]);
+    const v = three ? I * r : 2 * I * r;
+    const c = choices4(v, three ? [2 * I * r, I * r / 2, 3 * I * r] : [I * r, 4 * I * r, I * r / 2], ' V');
+    return q({ topic: 'vdrop', text: three ? `単相3線式100/200Vの回路で、電線1線あたりの抵抗が ${r} Ω、両側の負荷に同じ ${I} A が流れている（中性線には電流が流れない）。電源から負荷までの、片側の電圧降下 [V] は。` : `単相2線式の回路で、電線1線あたりの抵抗が ${r} Ω、負荷電流が ${I} A のとき、電線での電圧降下 [V] は。`, ...c,
+      explain: three ? `負荷がつり合った単相3線式では中性線に電流が流れないので、電圧降下は外側の1線ぶん：I × r ＝ ${I} × ${r} ＝ ${r2(v)} V。` : `単相2線式は、行きと帰りの2本で電圧が下がる：2 × I × r ＝ 2 × ${I} × ${r} ＝ ${r2(v)} V。` });
+  },
+  loss() {
+    const three = Math.random() < 0.5, I = pick([10, 15, 20]), r = pick([0.1, 0.2]);
+    const P = 2 * I * I * r;
+    const c = choices4(P, [I * I * r, 3 * I * I * r, 2 * I * r, 4 * I * I * r], ' W');
+    return q({ topic: 'loss', text: three ? `単相3線式の回路で、電線1線あたりの抵抗が ${r} Ω、両側の負荷に同じ ${I} A が流れている（中性線には電流が流れない）。この配線の電力損失 [W] は。` : `単相2線式の回路で、電線1線あたりの抵抗が ${r} Ω、負荷電流が ${I} A のとき、この配線の電力損失 [W] は。`, ...c,
+      explain: `電線1本での損失は I² × r。` + (three ? `中性線には流れないので、外側の2線ぶん：2 × ${I}² × ${r} ＝ ${r2(P)} W。` : `行きと帰りの2線ぶん：2 × ${I}² × ${r} ＝ ${r2(P)} W。`) });
+  }
+};
+
 // ---------- 第二種 学科：検査方法 ----------
 // 低圧電路の絶縁抵抗（電気設備技術基準 第58条。横河の絶縁抵抗計カタログの表で確認）、D種接地工事の接地抵抗（同 解釈。農林水産省の共通仕様書の表で確認）
 const CIRCUITS = [
@@ -168,7 +208,7 @@ const INSPECT = {
       explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
   }
 };
-export const QS = Object.assign({}, THEORY, ZU, INSPECT);
+export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -181,4 +221,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU, INSPECT };
+export { THEORY, ZU, INSPECT, DESIGN };
