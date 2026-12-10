@@ -255,6 +255,8 @@ export function createBoard(host, prob, opt = {}) {
     if (pEl) { const pt = st.parts.find(q => q.id === pEl.dataset.part); if (PARTS[pt.type].sw && !st.locked) { pt.on = !pt.on; pt.trip = false; st.marks = null; render(); emit(); if (opt.onSwitch) opt.onSwitch(pt); return; } }
     if (st.sel || st.selWire) { st.sel = null; st.selWire = null; render(); emit(); }
   });
+  // iPhone などで、指の操作がとちゅうで取り消されたとき（着信・2本指など）は、引きかけの線を消す
+  svg.addEventListener('pointercancel', () => { down = null; if (rubber) { rubber.remove(); rubber = null; } });
   function addWire(a, b) {
     if (st.wires.some(w => (w.a === a && w.b === b) || (w.a === b && w.b === a))) return;
     st.wires.push({ id: 'u' + (++st.uid), a, b, color: st.color });
