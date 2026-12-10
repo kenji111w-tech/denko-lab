@@ -121,7 +121,7 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', earth: '金属管の接地', cable: 'ケーブル工事' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', earth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
@@ -140,7 +140,7 @@ export const ROAD = [
   { id: 'k2j', title: '第二種 技能', sub: '公表される候補問題から出題。欠陥がなければ合格', units: [
     { id: 'fukusen', title: '単線図から複線図', sub: '単線図を見てボックスの中の配線を考え、つなぎ目のリングスリーブまで決める', build: [[4, 'two1'], [4, 'two2'], [4, 'full'], [5, 'box'], [5, 'boxOut'], [7, 'living'], [7, 'kitchen'], [7, 'stairs']],
       memo: '複線図の手順（技能試験の考え方）\n① 白：電源の白 → 電灯・コンセントのW\n② 黒：電源の黒 → スイッチ・コンセント（3路なら片方の0）\n③ 渡り線：3路の1と1、3と3\n④ 帰り線：スイッチ（もう片方の3路の0）→ 電灯\n⑤ つなぎ目の本数を数えて、リングスリーブ（または差込形コネクタ）を決める\n※このアプリでは電線はすべて 1.6 mm として考えます' },
-    { id: 'kekkan', title: '欠陥さがし', sub: 'どこが欠陥か見分ける' }] },
+    { id: 'kekkan', title: '欠陥さがし', sub: '仕上がりを見て、欠陥かどうか見分ける（試験センターの判断基準）', topics: ['ksleeve', 'kconn', 'kterm', 'kcable'] }] },
   { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [] }
 ];
@@ -183,6 +183,45 @@ const DESIGN = {
   }
 };
 
+// ---------- 第二種 技能：欠陥さがし ----------
+// 出典：電気技術者試験センター「電気工事士技能試験 欠陥の判断基準」「技能試験の概要と注意すべきポイント」
+// 場所ごとに [欠陥になる仕上がり, 欠陥にならない仕上がり]
+const KEKKAN = {
+  ksleeve: [
+    ['リングスリーブを上から見ると、3本のうち心線の先が2本しか見えない', 'リングスリーブを上から見ると、つないだ心線の先が全部見え、上に出ている心線は5mm未満'],
+    ['リングスリーブの上の端から、心線が5mm以上出ている', '1.6mm 2本を小のリングスリーブに入れ、刻印「○」で圧着した'],
+    ['被覆をむき過ぎて、リングスリーブの下の端から心線が10mm以上見えている', 'リングスリーブの下の端から10mm以内の絶縁被覆に、小さな傷がある'],
+    ['絶縁被覆の上から、リングスリーブを圧着した', null],
+    ['1つのリングスリーブに、圧着マークが2つある', null],
+    ['1か所の接続に、リングスリーブを2個使った', null],
+    ['1.6mm 2本を、小のリングスリーブの刻印「小」で圧着した', null]],
+  kconn: [
+    ['差込形コネクタの先の方から見て、差し込んだ心線が見えない', '差込形コネクタの先の方から、差し込んだ心線がはっきり見える'],
+    ['差込形コネクタの差込口（下の端）から、心線が見えている', '差込形コネクタの差込口（下の端）から心線が見えず、被覆まで入っている']],
+  kterm: [
+    ['ランプレセプタクルのねじの端から、心線が5mm以上出ている', 'ランプレセプタクルで、心線を右まわり（時計まわり）にねじに巻き付けて締めた'],
+    ['ランプレセプタクルの心線を、左まわりに巻き付けて締めた', 'ランプレセプタクルの台座の中に、ケーブルの外装まで入っている'],
+    ['ランプレセプタクルに結線したが、ケーブルの外装が台座の中に入っていない', '電源から来た白い電線を、ランプレセプタクルの接地側の端子につないだ'],
+    ['器具の端子のねじで、絶縁被覆の上から締め付けた', null],
+    ['電源からの接地側の電線に、白以外の色の電線をつないだ', null]],
+  kcable: [
+    ['電線を折り曲げると、心線が見える傷が絶縁被覆にある', 'ケーブルの外装に、小さな擦り傷がある程度（折り曲げても中の被覆は見えない）'],
+    ['ケーブルの外装に、20mm以上の縦の割れがある', null]]
+};
+const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷' };
+const KOK = Object.values(KEKKAN).flat().map(x => x[1]).filter(Boolean);
+const KNG = Object.values(KEKKAN).flat().map(x => x[0]);
+function kekkanQ(t) {
+  const row = pick(KEKKAN[t]);
+  if (row[1] && Math.random() < 0.4) {
+    const ch = shuffle([row[1], ...shuffle(KNG).slice(0, 3)]);
+    return q({ topic: t, text: '技能試験の作品で、欠陥にならないものは。（ほかの3つは欠陥）', choices: ch, answer: ch.indexOf(row[1]), explain: `欠陥にならないのは「${row[1]}」。ほかは、試験センターの欠陥の判断基準にあたります。` });
+  }
+  const ch = shuffle([row[0], ...shuffle(KOK).slice(0, 3)]);
+  return q({ topic: t, text: '技能試験の作品で、欠陥になるものは。（ほかの3つは欠陥ではない）', choices: ch, answer: ch.indexOf(row[0]), explain: `欠陥になるのは「${row[0]}」（${KEKKAN_NAME[t]}）。欠陥が1つでもあると不合格です。` });
+}
+const KEKKANQ = { ksleeve: () => kekkanQ('ksleeve'), kconn: () => kekkanQ('kconn'), kterm: () => kekkanQ('kterm'), kcable: () => kekkanQ('kcable') };
+
 // ---------- 第二種 学科：電気工事の施工方法 ----------
 // 出典：技術評論社 第二種電気工事士 試験対策書の公開見本（金属管工事）、TAC 一問一答（ケーブル工事）、パナソニック TERASU辞書（金属管）、電気設備技術基準（合成樹脂管工事の支持点）
 // [正しい文, まちがいの文たち]
@@ -201,7 +240,7 @@ const WORK = {
     ['ケーブル工事で、ケーブルがガス管と近くなるときは、ガス管にふれないようにする', ['ケーブル工事で、ケーブルはガス管にふれていてもよい', 'ケーブル工事で、ケーブルをガス管にそわせて束ねて固定する']],
     ['ケーブル工事で、ケーブルが水道管と近くなるときは、水道管にふれないようにする', ['ケーブル工事で、ケーブルを水道管に巻きつけて固定してよい']]]
 };
-const WORK_NAME = { pipe: '管の工事', earth: '金属管の接地', cable: 'ケーブル工事' };
+const WORK_NAME = { pipe: '管の工事', earth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷' };
 function workQ(t) {
   const [right, wrongs] = pick(WORK[t]);
   const others = Object.values(WORK).flat().filter(x => x[0] !== right).map(x => pick(x[1]));
@@ -247,6 +286,7 @@ function partsQ(cat) {
 }
 ROAD[0].units.find(u => u.id === 'parts').memo = 'おぼえる表（名前と使いみち）\n' + Object.keys(PARTS).map(c => `【${PARTS_NAME[c]}】\n` + PARTS[c].map(([n, u]) => `・${n}：${u}`).join('\n')).join('\n');
 ROAD[0].units.find(u => u.id === 'work').memo = 'おぼえる表（施工方法）\n' + Object.keys(WORK).map(c => `【${WORK_NAME[c]}】\n` + WORK[c].map(([r]) => `・${r}`).join('\n')).join('\n');
+ROAD[1].units.find(u => u.id === 'kekkan').memo = 'おぼえる表（欠陥になるもの）\n' + Object.keys(KEKKAN).map(c => `【${KEKKAN_NAME[c]}】\n` + KEKKAN[c].map(([ng]) => `・${ng}`).join('\n')).join('\n') + '\n【欠陥にならない例】\n' + KOK.map(x => `・${x}`).join('\n');
 const PARTSQ = { tool: () => partsQ('tool'), material: () => partsQ('material'), device: () => partsQ('device') };
 
 // ---------- 第二種 学科：保安に関する法令 ----------
@@ -311,7 +351,7 @@ const INSPECT = {
       explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
   }
 };
-export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ);
+export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -324,4 +364,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ };
+export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ };
