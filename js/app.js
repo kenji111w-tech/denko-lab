@@ -53,12 +53,14 @@ function picPop(k) {
 }
 const picBtns = (text) => { const ks = picsIn(text); return ks.length ? h('div', { cls: 'pic-row' }, ks.map(k => h('button', { cls: 'pic-btn', on: { click: () => picPop(k) } }, '🖼 ' + k + 'の絵'))) : null; };
 // おぼえる表：絵のある名前の行には、行の終わりに「🖼 絵」ボタン
+// 同じ絵のボタンは表の中で1回だけ。1行に2つ以上あるときは、どの絵かわかるように名前を付ける
 function richPics(text) {
-  const frag = document.createDocumentFragment();
+  const frag = document.createDocumentFragment(), shown = new Set();
   text.split('\n').forEach((line, i) => {
     if (i) frag.append(h('br'));
     frag.append(rich(line));
-    picsIn(line.split('：')[0]).forEach(k => frag.append(' ', h('button', { cls: 'pic-btn sm', on: { click: () => picPop(k) } }, '🖼 絵')));
+    const ks = picsIn(line.split('：')[0]).filter(k => !shown.has(k));
+    ks.forEach(k => { shown.add(k); frag.append(' ', h('button', { cls: 'pic-btn sm', on: { click: () => picPop(k) } }, ks.length > 1 ? '🖼 ' + k : '🖼 絵')); });
   });
   return frag;
 }
@@ -725,3 +727,6 @@ function words() {
 }
 
 title();
+
+// 点検用（画面を直接開くため。ふだんの動きには関係しない）
+window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS };
