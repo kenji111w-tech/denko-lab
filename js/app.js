@@ -76,10 +76,10 @@ const picBtns = (text) => { const ks = picsIn(text); return ks.length ? h('div',
 function richPics(text) {
   const frag = document.createDocumentFragment(), shown = new Set();
   text.split('\n').forEach((line) => {
-    const head = /^(おぼえる(表|公式)|複線図の手順)/.test(line), sub = /^【[^】]+】$/.test(line), li = /^[・①-⑨※]/.test(line);
+    const head = /^(おぼえる(表|公式)|複線図の手順|まとめ|故障診断の進め方)/.test(line), sub = /^【[^】]+】$/.test(line), li = /^[・①-⑨※]/.test(line);
     const row = h('div', { cls: head ? 'memo-h' : sub ? 'memo-sub' : li ? 'memo-li' : 'memo-p' });
     if (sub) row.append(line.slice(1, -1));
-    else if (li && line.startsWith('・') && /^・[^：]{1,24}：/.test(line)) { const i = line.indexOf('：'); row.append('・', h('b', {}, line.slice(1, i)), rich(line.slice(i))); }
+    else if (li && line.startsWith('・') && /^・[^：]{1,24}：/.test(line)) { const i = line.indexOf('：'); row.append('・', h('b', {}, rich(line.slice(1, i))), rich(line.slice(i))); }
     else row.append(rich(line));
     const ks = picsIn(line.split('：')[0]).filter(k => !shown.has(k));
     ks.forEach(k => { shown.add(k); row.append(' ', h('button', { cls: 'pic-btn sm', on: { click: () => picPop(k) } }, ks.length > 1 ? '🖼 ' + k : '🖼 絵')); });
@@ -314,7 +314,7 @@ function tansen(parts) {
 function lesson(n, i) {
   const L = LESSONS[n], step = L[i];
   const next = h('button', { cls: 'btn primary', on: { click: () => { if (i + 1 < L.length) lesson(n, i + 1); else { cs(n).lesson = true; store(); chapter(n); } } } }, i + 1 < L.length ? 'つぎへ' : '練習へ進む');
-  const msg = h('div', { cls: 'msg' }, rich(step.text), ...[picBtns(step.text)].filter(Boolean));
+  const msg = step.summary ? h('div', { cls: 'msg memo' }, richPics(step.text)) : h('div', { cls: 'msg' }, rich(step.text), ...[picBtns(step.text)].filter(Boolean));
   const done = h('div', { cls: 'done', hidden: '' });
   const dots = h('div', { cls: 'dots' }, L.map((_, k) => h('span', { cls: k === i ? 'on' : '' })));
   const body = [dots, msg];
