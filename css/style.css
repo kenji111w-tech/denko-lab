@@ -246,3 +246,4 @@ html.big .actions .btn { font-size:.92rem; padding-left:6px; padding-right:6px; 
 .formulas div.memo-sub, .memo div.memo-sub { font-weight:700; color:#1d5fa8; margin:8px 0 0; }
 .formulas div.memo-li, .memo div.memo-li { padding:5px 0 5px 1em; text-indent:-1em; border-bottom:1px dashed #e1e6ec; }
 .formulas div.memo-p, .memo div.memo-p { padding:4px 0; }
+.msg .todo-in { font-weight:700; color:#a35400; }

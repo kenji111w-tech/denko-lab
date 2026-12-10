@@ -314,7 +314,12 @@ function tansen(parts) {
 function lesson(n, i) {
   const L = LESSONS[n], step = L[i];
   const next = h('button', { cls: 'btn primary', on: { click: () => { if (i + 1 < L.length) lesson(n, i + 1); else { cs(n).lesson = true; store(); chapter(n); } } } }, i + 1 < L.length ? 'つぎへ' : '練習へ進む');
-  const msg = step.summary ? h('div', { cls: 'msg memo' }, richPics(step.text)) : h('div', { cls: 'msg' }, rich(step.text), ...[picBtns(step.text)].filter(Boolean));
+  // 「〜しよう・〜てみよう」など、やることの文を色付きの太字にして、説明と見分けやすくする
+  const todoRich = (t) => { const frag = document.createDocumentFragment();
+    (t.match(/[^。]*(?:。|$)/g) || []).filter(x => x).forEach(sen => { const core = sen.replace(/。$/, '').replace(/（[^）]*）$/, '');
+      frag.append(/(よう|ろう|こう|そう|おう|とう|ごう|ぼう)$/.test(core) ? h('span', { cls: 'todo-in' }, rich(sen)) : rich(sen)); });
+    return frag; };
+  const msg = step.summary ? h('div', { cls: 'msg memo' }, richPics(step.text)) : h('div', { cls: 'msg' }, todoRich(step.text), ...[picBtns(step.text)].filter(Boolean));
   const done = h('div', { cls: 'done', hidden: '' });
   const dots = h('div', { cls: 'dots' }, L.map((_, k) => h('span', { cls: k === i ? 'on' : '' })));
   const body = [dots, msg];
