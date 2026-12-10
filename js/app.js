@@ -101,9 +101,31 @@ function map() {
 
 // ---------- 電気工事士への道（試験の練習） ----------
 const FORMULAS = 'おぼえる公式\n・オームの法則：V ＝ I × R、I ＝ V ÷ R、R ＝ V ÷ I\n・直列：R ＝ R1 ＋ R2\n・並列（2つ）：R ＝ (R1 × R2) ÷ (R1 ＋ R2)\n・電力：P ＝ V × I ＝ I² × R ＝ V² ÷ R\n・電力量：W[kWh] ＝ P[kW] × 時間[h]\n・発熱量：H[kJ] ＝ P[kW] × 時間[秒]、1 kWh ＝ 3600 kJ\n・電線の抵抗：長さに比例、断面積（直径の2乗）に反比例';
-const rs = () => (save.road ??= { solved: 0, best: {} });
+const rs = () => { const r = (save.road ??= { solved: 0, best: {} }); r.rec ??= {}; return r; };
+// 分野ごとの最近の結果（1＝正解、0＝まちがい。新しい順に最大5回）
+function record(topic, ok) { const a = (rs().rec[topic] ??= []); a.unshift(ok ? 1 : 0); a.length = Math.min(a.length, 5); store(); }
+// 苦手＝最近5回のうちまちがいがあり、正解率が8割未満。まちがいの多い順
+function weakTopics() {
+  return Object.entries(rs().rec).filter(([t, a]) => TOPIC_NAME[t] && a.includes(0) && a.reduce((x, y) => x + y, 0) / a.length < 0.8)
+    .map(([t, a]) => ({ t, a, ng: a.filter(x => !x).length })).sort((x, y) => y.ng - x.ng || x.a.length - y.a.length);
+}
+const REVIEW = { id: 'review', review: true };
+function reviewScreen() {
+  const W = weakTopics();
+  const where = (t) => { for (const S of ROAD) for (const U of S.units) if ((U.topics || []).includes(t)) return `${S.title}・${U.title}`; return ''; };
+  screen('🔁 苦手の復習', roadMap, h('p', { cls: 'guide' }, '練習や模試で、最近まちがえた分野をまとめて練習します。何回か続けて正解すると（最近5回の正解が8割になると）、ここから消えます。'),
+    ...(W.length ? [
+      h('button', { cls: 'step', on: { click: () => examPractice(REVIEW, W.flatMap(w => Array(w.ng).fill(w.t)), '苦手の復習') } }, h('b', {}, `苦手な${W.length}分野をまぜて練習`), h('small', {}, 'まちがいの多い分野ほど、よく出ます')),
+      h('p', { cls: 'small' }, '分野ごと（最近の結果：○正解 ×まちがい、左が新しい）'),
+      ...W.map(w => h('button', { cls: 'chap unit', on: { click: () => examPractice(REVIEW, [w.t], TOPIC_NAME[w.t]) } },
+        h('span', { cls: 'chap-t' }, h('b', {}, TOPIC_NAME[w.t]), h('small', {}, where(w.t))), h('span', { cls: 'badge' }, w.a.map(x => x ? '○' : '×').join(''))))]
+      : [h('div', { cls: 'result ok' }, h('p', {}, 'いま、苦手な分野はありません。'), h('p', { cls: 'small' }, '練習や模試でまちがえると、その分野がここに出ます。'))]));
+}
 function roadMap() {
-  const body = [h('p', { cls: 'guide' }, '電気の学校とは別に、いつでも使えます。試験と同じ「イ・ロ・ハ・ニ」の4つから選ぶ形で練習します。')];
+  const W = weakTopics();
+  const body = [h('p', { cls: 'guide' }, '電気の学校とは別に、いつでも使えます。試験と同じ「イ・ロ・ハ・ニ」の4つから選ぶ形で練習します。'),
+    h('button', { cls: 'chap unit review-card', on: { click: reviewScreen } }, h('span', { cls: 'chap-t' }, h('b', {}, '🔁 苦手の復習'), h('small', {}, W.length ? `最近まちがえた分野が ${W.length} つあります` : '練習や模試でまちがえた分野が、ここにたまります')),
+      h('span', { cls: 'badge' + (W.length ? '' : ' ok') }, W.length ? `${W.length}分野` : 'なし'))];
   ROAD.forEach(S => {
     body.push(h('h3', { cls: 'road-h' }, S.title), h('p', { cls: 'small' }, S.sub));
     if (!S.units.length) body.push(h('div', { cls: 'chap unit future' }, h('span', { cls: 'chap-t' }, h('b', {}, 'これから作ります'), h('small', {}, '第二種のあとに作ります')), h('span', { cls: 'badge lock' }, 'じゅんび中')));
@@ -179,7 +201,7 @@ function examPractice(U, topics, name, stat = { ok: 0, n: 0 }) {
   const counter = h('p', { cls: 'counter' }, `正解 ${stat.ok} / ${stat.n}`);
   const list = examChoices(p, (k, btn) => {
     if (done) return; done = true; stat.n++;
-    const ok = k === p.answer; if (ok) { stat.ok++; rs().solved++; store(); }
+    const ok = k === p.answer; if (ok) { stat.ok++; rs().solved++; store(); } record(p.topic, ok);
     counter.textContent = `正解 ${stat.ok} / ${stat.n}`;
     list.querySelectorAll('button').forEach((b, i) => { b.disabled = true; if (i === p.answer) b.classList.add('right'); });
     if (!ok) btn.classList.add('wrong');
@@ -188,7 +210,7 @@ function examPractice(U, topics, name, stat = { ok: 0, n: 0 }) {
     const pb = picBtns(p.text + ' ' + p.choices.join(' ') + ' ' + p.explain); if (pb) fb.append(pb);
     next.hidden = false;
   });
-  screen(`練習：${name}`, () => roadUnit(ROAD.find(S => S.units.includes(U)), U), counter,
+  screen(`練習：${name}`, () => U.review ? reviewScreen() : roadUnit(ROAD.find(S => S.units.includes(U)), U), counter,
     h('div', { cls: 'goal exam-q' }, h('small', {}, TOPIC_NAME[p.topic]), h('p', {}, p.text)), list, fb, h('div', { cls: 'actions' }, h('span'), next));
   window.__cur = { prob: p };
 }
@@ -218,6 +240,7 @@ function mockTest(S, U) {
   }
   function finish() {
     clearInterval(timer);
+    qs.forEach((p, k) => record(p.topic, picks[k] === p.answer));
     const okN = qs.filter((p, k) => picks[k] === p.answer).length, score = Math.round(okN * 100 / N), pass = score >= 60;
     const sec = Math.floor((Date.now() - t0) / 1000);
     const b = rs().best; if (b[U.id] == null || score > b[U.id]) b[U.id] = score; store();
