@@ -747,8 +747,31 @@ function test(n) {
 }
 
 // ---------- ことば ----------
+// ことば：章ごとにまとめ、さがせるように。絵のあることばには「🖼 絵」
+const WORD_GROUPS = [['第1〜2章　電気の輪とスイッチ', ['輪（回路）', '端子', 'ショート（短絡）', 'スイッチ', '1本道（直列）', '分かれ道（並列）']],
+  ['第3章　家の電気', ['100V', '黒（非接地側）', '白（接地側）', '帰り線', '受金（うけがね）', 'W']],
+  ['第4〜5章　部屋の配線と3路スイッチ', ['ジョイントボックス', '単線図', '複線図', '3路スイッチ', '渡り線', '4路スイッチ']],
+  ['第6〜7章　分電盤と家一軒', ['分電盤', '主幹', 'ブレーカー', '漏電遮断器', '回路', '電流（A）', '電力（W）']],
+  ['第8〜9章　測る道具と故障診断', ['電圧（V）', '検電器', 'テスター', '導通', '故障診断', '🔍症状からさがす']]];
 function words() {
-  screen('ことば', title, h('dl', { cls: 'words' }, WORDS.map(w => [h('dt', {}, w[0]), h('dd', {}, w[1])])));
+  const input = h('input', { type: 'search', cls: 'search-in', placeholder: '例：ショート、白、ブレーカー', 'aria-label': 'ことばをさがす' });
+  const list = h('div', {});
+  const used = new Set(WORD_GROUPS.flatMap(g => g[1]));
+  const groups = WORD_GROUPS.concat(WORDS.some(w => !used.has(w[0])) ? [['そのほか', WORDS.filter(w => !used.has(w[0])).map(w => w[0])]] : []);
+  const item = (w) => { const ks = picsIn(w[0]); return [h('dt', {}, w[0], ...ks.map(k => [' ', h('button', { cls: 'pic-btn sm', on: { click: () => picPop(k) } }, '🖼 絵')])), h('dd', {}, w[1])]; };
+  const run = () => {
+    const q = kana(input.value.trim()); list.innerHTML = '';
+    let n = 0;
+    groups.forEach(([g, names]) => {
+      const ws = names.map(nm => WORDS.find(w => w[0] === nm)).filter(Boolean).filter(w => !q || kana(w[0] + w[1]).includes(q));
+      if (!ws.length) return; n += ws.length;
+      list.append(h('h3', { cls: 'road-h' }, g), h('dl', { cls: 'words' }, ws.map(item)));
+    });
+    if (!n) list.append(h('p', { cls: 'guide' }, '見つかりませんでした。ことばを短くしてみよう。'));
+  };
+  input.addEventListener('input', run);
+  screen('ことば', title, h('p', { cls: 'guide' }, 'アプリに出てくることばの意味です。文の中の点線のことばをタップしても、ここと同じ説明が出ます。'), h('div', { cls: 'search-box' }, h('span', { 'aria-hidden': 'true' }, '🔍'), input), list);
+  run();
 }
 
 title();
