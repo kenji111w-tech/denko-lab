@@ -1,5 +1,5 @@
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { THEORY, ZU } from '../js/exam.js';
+import { THEORY, ZU, INSPECT } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -31,5 +31,11 @@ for (let k = 0; k < 3000; k++) {
   if (sleeveOf(a, b) !== p.choices[p.answer]) fail('sleeve ' + sleeveOf(a, b), p);
   const c = ZU.connector(); n++;
   if (c.choices[c.answer] !== c.text.match(/電線 (\d) 本/)[1] + '本用') fail('connector', c);
+}
+for (let k = 0; k < 2000; k++) {
+  const a = INSPECT.insul(); n++; const want = a.text.includes('400V') ? '0.4 MΩ' : a.text.includes('三相3線式 200V') ? '0.2 MΩ' : '0.1 MΩ';
+  if (a.choices[a.answer] !== want) fail('insul', a);
+  const e = INSPECT.earth(); n++; if (e.choices[e.answer] !== (e.text.includes('0.5 秒以内') && !e.text.includes('施設していない') ? '500 Ω' : '100 Ω')) fail('earth', e);
+  const m = INSPECT.meter(); n++; if (new Set(m.choices).size !== 4) fail('meter', m);
 }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);

@@ -121,7 +121,7 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
@@ -130,7 +130,8 @@ export const ROAD = [
     { id: 'design', title: '配電理論と配線設計', sub: '電圧降下・許容電流・分岐回路' },
     { id: 'parts', title: '機器・器具・材料と工具', sub: '写真と名前・使い方' },
     { id: 'work', title: '電気工事の施工方法', sub: '工事の種類と決まり' },
-    { id: 'inspect', title: '検査方法', sub: '絶縁抵抗・接地抵抗・測定器' },
+    { id: 'inspect', title: '検査方法', sub: '絶縁抵抗・接地抵抗・測定器', topics: ['insul', 'earth', 'meter'],
+      memo: 'おぼえる表（検査）\n・絶縁抵抗の最小値（低圧電路）：使用電圧 300V 以下で対地電圧 150V 以下 → 0.1 MΩ、300V 以下のその他 → 0.2 MΩ、300V をこえる → 0.4 MΩ\n・単相3線式 100/200V は対地電圧 100V なので 0.1 MΩ。三相 200V は 0.2 MΩ\n・D種接地工事：100 Ω 以下（0.5 秒以内に動く漏電遮断器があれば 500 Ω 以下）\n・絶縁抵抗計＝絶縁、接地抵抗計＝接地、クランプ形電流計＝電流、検相器＝相順、テスター＝電圧・導通' },
     { id: 'zu', title: '配線図（つなぐ部品）', sub: 'リングスリーブの種類と刻印・差込形コネクタ（図記号・電線の本数はこれから）', topics: ['sleeve', 'connector'],
       memo: 'おぼえる表（リングスリーブ E形）\n・1.6 mm 2本 → 小、刻印「○」\n・1.6 mm 3〜4本、2.0 mm 2本、2.0 mm 1本＋1.6 mm 1〜2本 → 小、刻印「小」\n・1.6 mm 5〜6本、2.0 mm 3〜4本、2.0 mm 1本＋1.6 mm 3〜5本、2.0 mm 2本＋1.6 mm 1〜3本、2.0 mm 3本＋1.6 mm 1本 → 中、刻印「中」\n・差込形コネクタは、つなぐ本数に合ったもの' },
     { id: 'law', title: '保安に関する法令', sub: '電気工事士法・電気用品安全法など' }] },
@@ -141,7 +142,33 @@ export const ROAD = [
   { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [] }
 ];
-export const QS = Object.assign({}, THEORY, ZU);
+// ---------- 第二種 学科：検査方法 ----------
+// 低圧電路の絶縁抵抗（電気設備技術基準 第58条。横河の絶縁抵抗計カタログの表で確認）、D種接地工事の接地抵抗（同 解釈。農林水産省の共通仕様書の表で確認）
+const CIRCUITS = [
+  ['単相2線式 100V の電灯回路', 0.1, '対地電圧が 150V 以下'],
+  ['単相3線式 100/200V の回路（200V のエアコン回路）', 0.1, '単相3線式 100/200V は、対地電圧が 100V（150V 以下）'],
+  ['三相3線式 200V の電動機回路', 0.2, '三相3線式 200V は対地電圧 200V。使用電圧 300V 以下で、対地電圧が 150V をこえる'],
+  ['三相4線式 400V の回路', 0.4, '使用電圧が 300V をこえる']];
+const INSPECT = {
+  insul() {
+    const c = pick(CIRCUITS), opts = [0.1, 0.2, 0.4, 1.0];
+    return q({ topic: 'insul', text: `${c[0]}で、電線と大地との間の絶縁抵抗の最小値として、法令で決められている値 [MΩ] は。`, choices: opts.map(x => x + ' MΩ'), answer: opts.indexOf(c[1]),
+      explain: `${c[2]}ので ${c[1]} MΩ 以上。おぼえ方：使用電圧 300V 以下で対地電圧 150V 以下 → 0.1、300V 以下のその他 → 0.2、300V をこえる → 0.4（MΩ）。` });
+  },
+  earth() {
+    const elb = Math.random() < 0.5, opts = [10, 100, 300, 500], ans = elb ? 500 : 100;
+    return q({ topic: 'earth', text: `低圧の電路で、D種接地工事の接地抵抗値の上限 [Ω] は。` + (elb ? 'ただし、地絡を生じたときに 0.5 秒以内に自動的に電路を遮断する装置（漏電遮断器）を施設している。' : '（地絡を生じたときに自動的に遮断する装置は施設していない）'),
+      choices: opts.map(x => x + ' Ω'), answer: opts.indexOf(ans),
+      explain: 'D種接地工事は 100 Ω 以下。0.5 秒以内に動く漏電遮断器を施設したときは 500 Ω 以下でよい。（C種は 10 Ω、同じ条件で 500 Ω）' });
+  },
+  meter() {
+    const qs = [['電路の絶縁抵抗を測る計器は。', '絶縁抵抗計'], ['接地工事の接地抵抗を測る計器は。', '接地抵抗計'], ['回路を切らずに、電線をはさんで電流を測る計器は。', 'クランプ形電流計'], ['三相回路の相順（相回転）を調べる計器は。', '検相器']];
+    const [t, a] = pick(qs), opts = ['絶縁抵抗計', '接地抵抗計', 'クランプ形電流計', '検相器'];
+    return q({ topic: 'meter', text: t, choices: opts, answer: opts.indexOf(a),
+      explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
+  }
+};
+export const QS = Object.assign({}, THEORY, ZU, INSPECT);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -154,4 +181,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU };
+export { THEORY, ZU, INSPECT };
