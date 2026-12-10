@@ -225,3 +225,10 @@ main { padding:12px 14px; }
 .formulas div { white-space:pre-line; line-height:1.7; }
 .chap.unit { grid-template-columns:1fr auto; width:100%; margin:4px 0; }
 .exam-q p, .review-q p { white-space:pre-line; }
+
+/* 道具の絵 */
+.pic-row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.pic-btn { border:1.5px solid var(--line); background:#fff; border-radius:999px; padding:6px 12px; font-size:.9rem; font-weight:700; color:#1d5fa8; cursor:pointer; }
+.pic-btn.sm { padding:2px 10px; font-size:.82rem; vertical-align:middle; }
+.pic-big { background:#fbfaf6; border:1px solid var(--line); border-radius:12px; padding:8px; margin:6px 0 8px; }
+.pic-big svg { width:100%; height:auto; display:block; }

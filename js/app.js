@@ -4,6 +4,7 @@ import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, 
 import { check, PARTS, solve, continuity, penLit, volts } from './sim.js';
 import { createBoard } from './board.js';
 import { LESSONS, WORDS } from './content.js';
+import { PICS, picsIn } from './pics.js';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
@@ -42,6 +43,24 @@ function wordPop(w) {
   const ov = h('div', { cls: 'overlay', on: { click: (e) => { if (e.target === ov) ov.remove(); } } },
     h('div', { cls: 'pop' }, h('h3', {}, w[0]), h('p', {}, w[1]), h('button', { cls: 'btn primary', on: { click: () => ov.remove() } }, 'とじる')));
   document.body.append(ov);
+}
+// 道具の絵：タップしたときだけ大きく出す
+function picPop(k) {
+  const P = PICS[k], box = h('div', { cls: 'pic-big' }); box.innerHTML = P.svg;
+  const ov = h('div', { cls: 'overlay', on: { click: (e) => { if (e.target === ov) ov.remove(); } } },
+    h('div', { cls: 'pop' }, h('h3', {}, k), box, h('p', {}, P.note), h('p', { cls: 'small' }, '形をイメージするための絵です。メーカーや製品によって形・色はちがいます。'), h('button', { cls: 'btn primary', on: { click: () => ov.remove() } }, 'とじる')));
+  document.body.append(ov);
+}
+const picBtns = (text) => { const ks = picsIn(text); return ks.length ? h('div', { cls: 'pic-row' }, ks.map(k => h('button', { cls: 'pic-btn', on: { click: () => picPop(k) } }, '🖼 ' + k + 'の絵'))) : null; };
+// おぼえる表：絵のある名前の行には、行の終わりに「🖼 絵」ボタン
+function richPics(text) {
+  const frag = document.createDocumentFragment();
+  text.split('\n').forEach((line, i) => {
+    if (i) frag.append(h('br'));
+    frag.append(rich(line));
+    picsIn(line.split('：')[0]).forEach(k => frag.append(' ', h('button', { cls: 'pic-btn sm', on: { click: () => picPop(k) } }, '🖼 絵')));
+  });
+  return frag;
 }
 function screen(title, back, ...body) {
   app.innerHTML = '';
@@ -106,7 +125,7 @@ function roadUnit(S, U) {
   }
   const best = rs().best[U.id];
   screen(U.title, roadMap, h('p', { cls: 'guide' }, `${S.title}　${U.sub}`),
-    h('details', { cls: 'formulas' }, h('summary', {}, U.memo === 'FORMULAS' ? 'おぼえる公式を見る' : 'おぼえる表を見る'), h('div', {}, rich(U.memo === 'FORMULAS' ? FORMULAS : U.memo))),
+    h('details', { cls: 'formulas' }, h('summary', {}, U.memo === 'FORMULAS' ? 'おぼえる公式を見る' : 'おぼえる表を見る'), h('div', {}, richPics(U.memo === 'FORMULAS' ? FORMULAS : U.memo))),
     h('button', { cls: 'step', on: { click: () => examPractice(U, U.topics, 'ぜんぶまぜて') } }, h('b', {}, '① 練習（ぜんぶまぜて）'), h('small', {}, '1問ずつ答えと解説。何問でも')),
     h('p', { cls: 'small' }, '分野をしぼって練習'),
     h('div', { cls: 'topic-grid' }, U.topics.map(t => h('button', { cls: 'chip', on: { click: () => examPractice(U, [t], TOPIC_NAME[t]) } }, TOPIC_NAME[t]))),
@@ -159,6 +178,7 @@ function examPractice(U, topics, name, stat = { ok: 0, n: 0 }) {
     if (!ok) btn.classList.add('wrong');
     fb.hidden = false; fb.className = 'feedback ' + (ok ? 'ok' : 'ng'); fb.innerHTML = '';
     fb.append(h('b', {}, ok ? '正解！' : `ざんねん。正解は ${LABEL[p.answer]}`), h('p', {}, p.explain));
+    const pb = picBtns(p.text + ' ' + p.choices.join(' ') + ' ' + p.explain); if (pb) fb.append(pb);
     next.hidden = false;
   });
   screen(`練習：${name}`, () => roadUnit(ROAD.find(S => S.units.includes(U)), U), counter,
@@ -188,7 +208,7 @@ function mockTest(S, U) {
     screen('ミニ模試の結果', () => roadUnit(S, U),
       h('div', { cls: 'result ' + (pass ? 'ok' : 'ng') }, h('p', { cls: 'score' }, `${score} 点`), h('p', {}, (pass ? '合格ライン（60点）をこえました！' : 'あと少し。まちがえた問題の解説を読んで、もう一度。') + `　時間 ${Math.floor(sec / 60)}分${sec % 60}秒`)),
       ...qs.map((p, k) => h('div', { cls: 'review-q ' + (picks[k] === p.answer ? 'ok' : 'ng') }, h('b', {}, `${k + 1}. ${picks[k] === p.answer ? '○' : '×'}　${TOPIC_NAME[p.topic]}`), h('p', {}, p.text),
-        h('p', { cls: 'small' }, `あなた：${LABEL[picks[k]]}（${p.choices[picks[k]]}）　正解：${LABEL[p.answer]}（${p.choices[p.answer]}）`), h('p', { cls: 'small' }, p.explain))),
+        h('p', { cls: 'small' }, `あなた：${LABEL[picks[k]]}（${p.choices[picks[k]]}）　正解：${LABEL[p.answer]}（${p.choices[p.answer]}）`), h('p', { cls: 'small' }, p.explain), ...[picBtns(p.text + ' ' + p.choices.join(' ') + ' ' + p.explain)].filter(Boolean))),
       h('div', { cls: 'actions' }, h('button', { cls: 'btn', on: { click: () => roadUnit(S, U) } }, 'もどる'), h('button', { cls: 'btn go', on: { click: () => mockTest(S, U) } }, 'もう一度')));
   }
   timer = setInterval(tick, 1000);

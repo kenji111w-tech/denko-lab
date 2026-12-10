@@ -1,3 +1,4 @@
+import { PICS, picsIn } from '../js/pics.js';
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
 import { QS, TOPIC_NAME, ROAD, THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYOQ, runSeq, HENATSU } from '../js/exam.js';
 let n = 0, bad = 0;
@@ -116,5 +117,12 @@ for (let k = 0; k < 3000; k++) for (const t of ['hen', 'heni', 'vket']) {
   if (t === 'heni') { const [V1, V2, I2] = x; want = Math.round(V2 * I2 / V1 * 100) / 100; }
   if (t === 'vket') { const P = x[0]; want = Math.round(Math.sqrt(3) * P * 10) / 10; } // 2台の相電流ベクトルから出しても同じ（√3×V×I）
   if (Math.abs(got - want) > 1e-6 || new Set(p.choices).size !== 4) fail('henatsu', [p.text, p.choices, p.answer, want]);
+}
+// 道具の絵：絵があって、説明があり、問題・おぼえる表の名前とつながっているか
+{
+  for (const [k, v] of Object.entries(PICS)) if (!v.svg.startsWith('<svg') || !v.svg.endsWith('</svg>') || v.note.length < 10) fail('pic', k);
+  if (picsIn('呼び線挿入器').join() !== '呼び線挿入器' || picsIn('リングスリーブ用圧着工具').join() !== 'リングスリーブ用圧着工具') fail('picsIn longest', '');
+  const used = new Set(); for (const S of ROAD) for (const U of S.units) for (const t of U.topics || []) for (let k = 0; k < 300; k++) { const p = QS[t](); picsIn(p.text + p.choices.join() + p.explain).forEach(x => used.add(x)); }
+  const unused = Object.keys(PICS).filter(k => !used.has(k)); console.log('pics', Object.keys(PICS).length, 'unused in questions:', unused.join(',') || 'none');
 }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);
