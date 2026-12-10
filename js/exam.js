@@ -95,17 +95,44 @@ const THEORY = {
       explain: `電線の抵抗は長さに比例し、断面積に反比例します。断面積は直径の2乗に比例するので、直径 ${fmt(kD)} 倍 → 断面積 ${fmt(kD * kD)} 倍。抵抗は ${kL} ÷ ${fmt(kD * kD)} ＝ ${fmt(f)} 倍。` });
   }
 };
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗' };
+// ---------- 第二種 学科：配線図（つなぐ部品） ----------
+// リングスリーブ（E形）の選び方と刻印（ホーザン P-737 取扱説明書の組み合わせ表より。1.6mm と 2.0mm の範囲）
+export const SLEEVE = [
+  { n16: 2, n20: 0, size: '小', mark: '○' },
+  { n16: 3, n20: 0, size: '小', mark: '小' }, { n16: 4, n20: 0, size: '小', mark: '小' },
+  { n16: 0, n20: 2, size: '小', mark: '小' }, { n16: 1, n20: 1, size: '小', mark: '小' }, { n16: 2, n20: 1, size: '小', mark: '小' },
+  { n16: 5, n20: 0, size: '中', mark: '中' }, { n16: 6, n20: 0, size: '中', mark: '中' },
+  { n16: 0, n20: 3, size: '中', mark: '中' }, { n16: 0, n20: 4, size: '中', mark: '中' },
+  { n16: 3, n20: 1, size: '中', mark: '中' }, { n16: 4, n20: 1, size: '中', mark: '中' }, { n16: 5, n20: 1, size: '中', mark: '中' },
+  { n16: 1, n20: 2, size: '中', mark: '中' }, { n16: 2, n20: 2, size: '中', mark: '中' }, { n16: 3, n20: 2, size: '中', mark: '中' },
+  { n16: 1, n20: 3, size: '中', mark: '中' }];
+const wireText = (r) => [r.n16 ? `1.6 mm ${r.n16}本` : '', r.n20 ? `2.0 mm ${r.n20}本` : ''].filter(Boolean).join('と');
+const ZU = {
+  sleeve() {
+    const r = pick(SLEEVE), opts = ['小・○', '小・小', '中・小', '中・中'], ans = opts.indexOf(r.size + '・' + r.mark);
+    return q({ topic: 'sleeve', text: `リングスリーブ（E形）で、${wireText(r)}を終端接続する。使うスリーブの種類と、圧着したあとの刻印の組み合わせは。（種類・刻印）`, choices: opts, answer: ans,
+      explain: `${wireText(r)} → スリーブ「${r.size}」、刻印「${r.mark}」。` + (r.mark === '○' ? '1.6 mm 2本だけは、小のスリーブを「○」の刻印で圧着します（ここが一番まちがえやすい）。' : r.size === '小' ? '小のスリーブは、1.6 mm なら3〜4本、2.0 mm なら2本、2.0 mm 1本と1.6 mm 1〜2本まで。' : '小の範囲（1.6 mm 4本まで・2.0 mm 2本まで・2.0 mm 1本＋1.6 mm 2本まで）をこえたら中。') });
+  },
+  connector() {
+    const n = pick([2, 3, 4, 5]);
+    const opts = ['2本用', '3本用', '4本用', '5本用'];
+    return q({ topic: 'connector', text: `ジョイントボックスの中で、電線 ${n} 本を差込形コネクタで1か所に接続する。使う差込形コネクタは。`, choices: opts, answer: opts.indexOf(n + '本用'),
+      explain: `差込形コネクタは、つなぐ電線の本数に合ったもの（${n} 本なら ${n} 本用）を使います。差し込み口があまったり足りなかったりしてはいけません。` });
+  }
+};
+
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
   { id: 'k2g', title: '第二種 学科', sub: '四肢択一。一般問題約30問＋配線図問題約20問、60点以上で合格', units: [
-    { id: 'theory', title: '電気の基礎理論（計算）', sub: 'オームの法則・合成抵抗・電力・電力量・電線の抵抗', topics: Object.keys(THEORY) },
+    { id: 'theory', title: '電気の基礎理論（計算）', sub: 'オームの法則・合成抵抗・電力・電力量・電線の抵抗', topics: Object.keys(THEORY), memo: 'FORMULAS' },
     { id: 'design', title: '配電理論と配線設計', sub: '電圧降下・許容電流・分岐回路' },
     { id: 'parts', title: '機器・器具・材料と工具', sub: '写真と名前・使い方' },
     { id: 'work', title: '電気工事の施工方法', sub: '工事の種類と決まり' },
     { id: 'inspect', title: '検査方法', sub: '絶縁抵抗・接地抵抗・測定器' },
-    { id: 'zu', title: '配線図', sub: '図記号・電線の本数・スリーブ' },
+    { id: 'zu', title: '配線図（つなぐ部品）', sub: 'リングスリーブの種類と刻印・差込形コネクタ（図記号・電線の本数はこれから）', topics: ['sleeve', 'connector'],
+      memo: 'おぼえる表（リングスリーブ E形）\n・1.6 mm 2本 → 小、刻印「○」\n・1.6 mm 3〜4本、2.0 mm 2本、2.0 mm 1本＋1.6 mm 1〜2本 → 小、刻印「小」\n・1.6 mm 5〜6本、2.0 mm 3〜4本、2.0 mm 1本＋1.6 mm 3〜5本、2.0 mm 2本＋1.6 mm 1〜3本、2.0 mm 3本＋1.6 mm 1本 → 中、刻印「中」\n・差込形コネクタは、つなぐ本数に合ったもの' },
     { id: 'law', title: '保安に関する法令', sub: '電気工事士法・電気用品安全法など' }] },
   { id: 'k2j', title: '第二種 技能', sub: '公表される候補問題から出題。欠陥がなければ合格', units: [
     { id: 'fukusen', title: '単線図から複線図', sub: '候補問題の形に近い自作問題' },
@@ -113,5 +140,6 @@ export const ROAD = [
   { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [] }
 ];
-export function examQuestion(topics) { return THEORY[pick(topics)](); }
-export { THEORY };
+export const QS = Object.assign({}, THEORY, ZU);
+export function examQuestion(topics) { return QS[pick(topics)](); }
+export { THEORY, ZU };

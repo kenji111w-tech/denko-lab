@@ -100,7 +100,7 @@ function roadMap() {
 function roadUnit(S, U) {
   const best = rs().best[U.id];
   screen(U.title, roadMap, h('p', { cls: 'guide' }, `${S.title}　${U.sub}`),
-    h('details', { cls: 'formulas' }, h('summary', {}, 'おぼえる公式を見る'), h('div', {}, rich(FORMULAS))),
+    h('details', { cls: 'formulas' }, h('summary', {}, U.memo === 'FORMULAS' ? 'おぼえる公式を見る' : 'おぼえる表を見る'), h('div', {}, rich(U.memo === 'FORMULAS' ? FORMULAS : U.memo))),
     h('button', { cls: 'step', on: { click: () => examPractice(U, U.topics, 'ぜんぶまぜて') } }, h('b', {}, '① 練習（ぜんぶまぜて）'), h('small', {}, '1問ずつ答えと解説。何問でも')),
     h('p', { cls: 'small' }, '分野をしぼって練習'),
     h('div', { cls: 'topic-grid' }, U.topics.map(t => h('button', { cls: 'chip', on: { click: () => examPractice(U, [t], TOPIC_NAME[t]) } }, TOPIC_NAME[t]))),

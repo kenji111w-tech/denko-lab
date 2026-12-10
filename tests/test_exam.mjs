@@ -1,5 +1,5 @@
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { THEORY } from '../js/exam.js';
+import { THEORY, ZU } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -18,5 +18,18 @@ for (const t of Object.keys(THEORY)) for (let k = 0; k < 3000; k++) {
   if (Math.abs(val(p.choices[p.answer]) - want) > 0.011) fail(t + ' answer ' + want, p);
   // 正解以外に、同じ値の選択肢がない
   if (p.choices.filter(c => Math.abs(val(c) - want) < 0.011).length !== 1) fail(t + ' dup value', p);
+}
+// リングスリーブ：表（ホーザン P-737）を別に書いた判定と照らし合わせる
+const sleeveOf = (a, b) => { // a=1.6の本数, b=2.0の本数
+  if (a === 2 && b === 0) return '小・○';
+  if ((b === 0 && a >= 3 && a <= 4) || (a === 0 && b === 2) || (b === 1 && a >= 1 && a <= 2)) return '小・小';
+  if ((b === 0 && a >= 5 && a <= 6) || (a === 0 && b >= 3 && b <= 4) || (b === 1 && a >= 3 && a <= 5) || (b === 2 && a >= 1 && a <= 3) || (b === 3 && a === 1)) return '中・中';
+  return null; };
+for (let k = 0; k < 3000; k++) {
+  const p = ZU.sleeve(); n++;
+  const a = +(p.text.match(/1\.6 mm (\d)本/) || [0, 0])[1], b = +(p.text.match(/2\.0 mm (\d)本/) || [0, 0])[1];
+  if (sleeveOf(a, b) !== p.choices[p.answer]) fail('sleeve ' + sleeveOf(a, b), p);
+  const c = ZU.connector(); n++;
+  if (c.choices[c.answer] !== c.text.match(/電線 (\d) 本/)[1] + '本用') fail('connector', c);
 }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);
