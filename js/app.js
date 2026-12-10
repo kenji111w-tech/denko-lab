@@ -1,4 +1,5 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
+import { ROAD, LABEL, TOPIC_NAME, examQuestion } from './exam.js';
 import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js';
 import { check, PARTS, solve, continuity, penLit, volts } from './sim.js';
 import { createBoard } from './board.js';
@@ -73,8 +74,89 @@ function map() {
       h('span', { cls: 'chap-no' }, String(C.no)), h('span', { cls: 'chap-t' }, h('b', {}, C.title), h('small', {}, C.sub)), badge));
   });
   FUTURE.forEach((f, i) => list.append(h('div', { cls: 'chap future' }, h('span', { cls: 'chap-no' }, String(CHAPTERS.length + i + 1)), h('span', { cls: 'chap-t' }, h('b', {}, f[0]), h('small', {}, f[1])), h('span', { cls: 'badge lock' }, 'じゅんび中'))));
-  screen('章の地図', title, h('p', { cls: 'guide' }, '上から順に進みます。確認テストに合格すると、次の章が開きます。'), list);
+  const road = h('button', { cls: 'road-card', on: { click: roadMap } }, h('span', { cls: 'road-icon', 'aria-hidden': 'true' }, '🎓'),
+    h('span', { cls: 'chap-t' }, h('b', {}, '電気工事士への道'), h('small', {}, '試験の形式で練習（第二種 → 第一種）。いつでも始められます')), h('span', { cls: 'badge' }, '開く'));
+  screen('章の地図', title, h('p', { cls: 'guide' }, '上から順に進みます。確認テストに合格すると、次の章が開きます。'), list,
+    h('h3', { cls: 'road-h' }, '試験の練習'), h('p', { cls: 'small' }, 'もう勉強している人は、ここから試験の練習ができます。'), road);
 }
+
+// ---------- 電気工事士への道（試験の練習） ----------
+const FORMULAS = 'おぼえる公式\n・オームの法則：V ＝ I × R、I ＝ V ÷ R、R ＝ V ÷ I\n・直列：R ＝ R1 ＋ R2\n・並列（2つ）：R ＝ (R1 × R2) ÷ (R1 ＋ R2)\n・電力：P ＝ V × I ＝ I² × R ＝ V² ÷ R\n・電力量：W[kWh] ＝ P[kW] × 時間[h]\n・発熱量：H[kJ] ＝ P[kW] × 時間[秒]、1 kWh ＝ 3600 kJ\n・電線の抵抗：長さに比例、断面積（直径の2乗）に反比例';
+const rs = () => (save.road ??= { solved: 0, best: {} });
+function roadMap() {
+  const body = [h('p', { cls: 'guide' }, '電気の学校とは別に、いつでも使えます。試験と同じ「イ・ロ・ハ・ニ」の4つから選ぶ形で練習します。')];
+  ROAD.forEach(S => {
+    body.push(h('h3', { cls: 'road-h' }, S.title), h('p', { cls: 'small' }, S.sub));
+    if (!S.units.length) body.push(h('div', { cls: 'chap unit future' }, h('span', { cls: 'chap-t' }, h('b', {}, 'これから作ります'), h('small', {}, '第二種のあとに作ります')), h('span', { cls: 'badge lock' }, 'じゅんび中')));
+    S.units.forEach(U => {
+      const ready = !!U.topics, best = rs().best[U.id];
+      body.push(h('button', { cls: 'chap unit' + (ready ? '' : ' future'), on: { click: () => ready && roadUnit(S, U) } },
+        h('span', { cls: 'chap-t' }, h('b', {}, U.title), h('small', {}, U.sub)),
+        h('span', { cls: 'badge' + (ready ? (best >= 60 ? ' ok' : '') : ' lock') }, ready ? (best != null ? `模試 ${best}点` : 'はじめる') : 'じゅんび中')));
+    });
+  });
+  screen('🎓 電気工事士への道', map, ...body);
+}
+function roadUnit(S, U) {
+  const best = rs().best[U.id];
+  screen(U.title, roadMap, h('p', { cls: 'guide' }, `${S.title}　${U.sub}`),
+    h('details', { cls: 'formulas' }, h('summary', {}, 'おぼえる公式を見る'), h('div', {}, rich(FORMULAS))),
+    h('button', { cls: 'step', on: { click: () => examPractice(U, U.topics, 'ぜんぶまぜて') } }, h('b', {}, '① 練習（ぜんぶまぜて）'), h('small', {}, '1問ずつ答えと解説。何問でも')),
+    h('p', { cls: 'small' }, '分野をしぼって練習'),
+    h('div', { cls: 'topic-grid' }, U.topics.map(t => h('button', { cls: 'chip', on: { click: () => examPractice(U, [t], TOPIC_NAME[t]) } }, TOPIC_NAME[t]))),
+    h('button', { cls: 'step', on: { click: () => mockTest(S, U) } }, h('b', {}, '② ミニ模試（10問）'), h('small', {}, (best != null ? `これまでの最高 ${best}点。` : '') + '時間をはかって、最後にまとめて答え合わせ。60点で合格ライン')));
+}
+function examChoices(p, onPick) {
+  return h('div', { cls: 'choices' }, p.choices.map((c, k) => h('button', { cls: 'btn choice exam-choice', on: { click: (e) => onPick(k, e.currentTarget) } }, h('b', { cls: 'ilabel' }, LABEL[k]), ' ' + c)));
+}
+function examPractice(U, topics, name, stat = { ok: 0, n: 0 }) {
+  const p = examQuestion(topics);
+  const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
+  const next = h('button', { cls: 'btn go', hidden: '', on: { click: () => examPractice(U, topics, name, stat) } }, 'つぎの問題');
+  let done = false;
+  const list = examChoices(p, (k, btn) => {
+    if (done) return; done = true; stat.n++;
+    const ok = k === p.answer; if (ok) { stat.ok++; rs().solved++; store(); }
+    list.querySelectorAll('button').forEach((b, i) => { b.disabled = true; if (i === p.answer) b.classList.add('right'); });
+    if (!ok) btn.classList.add('wrong');
+    fb.hidden = false; fb.className = 'feedback ' + (ok ? 'ok' : 'ng'); fb.innerHTML = '';
+    fb.append(h('b', {}, ok ? '正解！' : `ざんねん。正解は ${LABEL[p.answer]}`), h('p', {}, p.explain));
+    next.hidden = false;
+  });
+  screen(`練習：${name}`, () => roadUnit(ROAD.find(S => S.units.includes(U)), U), h('p', { cls: 'counter' }, `正解 ${stat.ok} / ${stat.n}`),
+    h('div', { cls: 'goal exam-q' }, h('small', {}, TOPIC_NAME[p.topic]), h('p', {}, p.text)), list, fb, h('div', { cls: 'actions' }, h('span'), next));
+  window.__cur = { prob: p };
+}
+function mockTest(S, U) {
+  const qs = Array.from({ length: 10 }, (_, i) => examQuestion([U.topics[i % U.topics.length]]));
+  const picks = Array(10).fill(null), t0 = Date.now();
+  let i = 0, timer = null;
+  const clock = h('span', { cls: 'clock' });
+  const tick = () => { const s2 = Math.floor((Date.now() - t0) / 1000); clock.textContent = `${Math.floor(s2 / 60)}:${String(s2 % 60).padStart(2, '0')}`; };
+  const back = () => { clearInterval(timer); roadUnit(S, U); };
+  function show() {
+    const p = qs[i];
+    const list = examChoices(p, (k) => { picks[i] = k; if (i < 9) { i++; show(); } else finish(); });
+    if (picks[i] != null) list.children[picks[i]].classList.add('picked');
+    screen(`ミニ模試 ${i + 1} / 10`, back, h('p', { cls: 'counter' }, '時間 ', clock, '　答えは最後にまとめて'), h('div', { cls: 'goal exam-q' }, h('p', {}, p.text)), list,
+      h('div', { cls: 'actions' }, i ? h('button', { cls: 'btn', on: { click: () => { i--; show(); } } }, 'まえの問題') : h('span'), h('span')));
+    tick(); window.__cur = { prob: p };
+  }
+  function finish() {
+    clearInterval(timer);
+    const okN = qs.filter((p, k) => picks[k] === p.answer).length, score = okN * 10, pass = score >= 60;
+    const sec = Math.floor((Date.now() - t0) / 1000);
+    const b = rs().best; if (b[U.id] == null || score > b[U.id]) b[U.id] = score; store();
+    screen('ミニ模試の結果', () => roadUnit(S, U),
+      h('div', { cls: 'result ' + (pass ? 'ok' : 'ng') }, h('p', { cls: 'score' }, `${score} 点`), h('p', {}, (pass ? '合格ライン（60点）をこえました！' : 'あと少し。まちがえた問題の解説を読んで、もう一度。') + `　時間 ${Math.floor(sec / 60)}分${sec % 60}秒`)),
+      ...qs.map((p, k) => h('div', { cls: 'review-q ' + (picks[k] === p.answer ? 'ok' : 'ng') }, h('b', {}, `${k + 1}. ${picks[k] === p.answer ? '○' : '×'}　${TOPIC_NAME[p.topic]}`), h('p', {}, p.text),
+        h('p', { cls: 'small' }, `あなた：${LABEL[picks[k]]}（${p.choices[picks[k]]}）　正解：${LABEL[p.answer]}（${p.choices[p.answer]}）`), h('p', { cls: 'small' }, p.explain))),
+      h('div', { cls: 'actions' }, h('button', { cls: 'btn', on: { click: () => roadUnit(S, U) } }, 'もどる'), h('button', { cls: 'btn go', on: { click: () => mockTest(S, U) } }, 'もう一度')));
+  }
+  timer = setInterval(tick, 1000);
+  show();
+}
+
 
 function chapter(n) {
   const C = CHAPTERS[n - 1], s = cs(n);

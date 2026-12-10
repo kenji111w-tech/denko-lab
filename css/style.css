@@ -210,3 +210,17 @@ main { padding:12px 14px; }
 .search-ex { display:flex; flex-wrap:wrap; gap:6px; margin-bottom:8px; }
 .chip { border:1.5px solid #b8c1cc; background:#fff; border-radius:999px; padding:4px 12px; font-size:.85em; min-height:36px; }
 .sym { background:#fff; border:2px solid var(--line); border-radius:14px; padding:10px 12px; margin:8px 0; } .sym ol { margin:2px 0 6px; padding-left:1.4em; } .sym .btn { width:100%; }
+
+/* 電気工事士への道 */
+.road-h { margin:18px 0 2px; font-size:1.05em; }
+.road-card { display:flex; align-items:center; gap:12px; width:100%; text-align:left; padding:14px; border:2px solid #e8820c; border-radius:16px; background:linear-gradient(135deg, #fff7ec, #fff); font:inherit; color:inherit; margin:6px 0 24px; }
+.road-icon { font-size:2em; }
+.formulas { background:#fff; border:2px solid var(--line); border-radius:12px; padding:8px 12px; margin:8px 0; } .formulas summary { font-weight:700; cursor:pointer; min-height:32px; }
+.topic-grid { display:flex; flex-wrap:wrap; gap:6px; margin:4px 0 10px; }
+.exam-q small { color:#5d6b7a; font-weight:700; } .exam-q p { font-size:1.08em; }
+.exam-choice { text-align:left; } .ilabel { display:inline-block; min-width:1.6em; color:var(--pri); }
+.choice.right { border-color:var(--ok); background:#e8f7ee; } .choice.picked { border-color:var(--pri); background:#eaf1fb; }
+.clock { font-variant-numeric:tabular-nums; font-weight:700; }
+.review-q { background:#fff; border-left:5px solid var(--ok); border-radius:10px; padding:8px 12px; margin:8px 0; } .review-q.ng { border-left-color:var(--ng); } .review-q p { margin:4px 0; }
+.formulas div { white-space:pre-line; line-height:1.7; }
+.chap.unit { grid-template-columns:1fr auto; width:100%; margin:4px 0; }
