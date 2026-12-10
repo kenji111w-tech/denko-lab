@@ -135,11 +135,23 @@ export const ROAD = [
       memo: 'おぼえる表（リングスリーブ E形）\n・1.6 mm 2本 → 小、刻印「○」\n・1.6 mm 3〜4本、2.0 mm 2本、2.0 mm 1本＋1.6 mm 1〜2本 → 小、刻印「小」\n・1.6 mm 5〜6本、2.0 mm 3〜4本、2.0 mm 1本＋1.6 mm 3〜5本、2.0 mm 2本＋1.6 mm 1〜3本、2.0 mm 3本＋1.6 mm 1本 → 中、刻印「中」\n・差込形コネクタは、つなぐ本数に合ったもの' },
     { id: 'law', title: '保安に関する法令', sub: '電気工事士法・電気用品安全法など' }] },
   { id: 'k2j', title: '第二種 技能', sub: '公表される候補問題から出題。欠陥がなければ合格', units: [
-    { id: 'fukusen', title: '単線図から複線図', sub: '候補問題の形に近い自作問題' },
+    { id: 'fukusen', title: '単線図から複線図', sub: '単線図を見てボックスの中の配線を考え、つなぎ目のリングスリーブまで決める', build: [[4, 'two1'], [4, 'two2'], [4, 'full'], [5, 'box'], [5, 'boxOut'], [7, 'living'], [7, 'kitchen'], [7, 'stairs']],
+      memo: '複線図の手順（技能試験の考え方）\n① 白：電源の白 → 電灯・コンセントのW\n② 黒：電源の黒 → スイッチ・コンセント（3路なら片方の0）\n③ 渡り線：3路の1と1、3と3\n④ 帰り線：スイッチ（もう片方の3路の0）→ 電灯\n⑤ つなぎ目の本数を数えて、リングスリーブ（または差込形コネクタ）を決める\n※このアプリでは電線はすべて 1.6 mm として考えます' },
     { id: 'kekkan', title: '欠陥さがし', sub: 'どこが欠陥か見分ける' }] },
   { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [] }
 ];
 export const QS = Object.assign({}, THEORY, ZU);
+// 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
+export function sleeveFollow(wires) {
+  const cnt = {};
+  wires.forEach(w => [w.a, w.b].forEach(t => { if (t.startsWith('J.')) cnt[t] = (cnt[t] || 0) + 1; }));
+  const pts = Object.entries(cnt).filter(([, n]) => n >= 2 && n <= 6);
+  if (!pts.length) return null;
+  const [pt, n] = pick(pts), r = SLEEVE.find(x => x.n16 === n && x.n20 === 0);
+  const opts = ['小・○', '小・小', '中・小', '中・中'];
+  return q({ topic: 'sleeve', point: pt, n, text: `いま配線したボックスの、光っている点（つなぎ目）には電線が ${n} 本集まっています。すべて 1.6 mm のとき、リングスリーブの種類と刻印は。`,
+    choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
+}
 export function examQuestion(topics) { return QS[pick(topics)](); }
 export { THEORY, ZU };

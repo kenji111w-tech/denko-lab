@@ -1,5 +1,5 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion } from './exam.js';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js';
 import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js';
 import { check, PARTS, solve, continuity, penLit, volts } from './sim.js';
 import { createBoard } from './board.js';
@@ -89,7 +89,7 @@ function roadMap() {
     body.push(h('h3', { cls: 'road-h' }, S.title), h('p', { cls: 'small' }, S.sub));
     if (!S.units.length) body.push(h('div', { cls: 'chap unit future' }, h('span', { cls: 'chap-t' }, h('b', {}, 'これから作ります'), h('small', {}, '第二種のあとに作ります')), h('span', { cls: 'badge lock' }, 'じゅんび中')));
     S.units.forEach(U => {
-      const ready = !!U.topics, best = rs().best[U.id];
+      const ready = !!(U.topics || U.build), best = rs().best[U.id];
       body.push(h('button', { cls: 'chap unit' + (ready ? '' : ' future'), on: { click: () => ready && roadUnit(S, U) } },
         h('span', { cls: 'chap-t' }, h('b', {}, U.title), h('small', {}, U.sub)),
         h('span', { cls: 'badge' + (ready ? (best >= 60 ? ' ok' : '') : ' lock') }, ready ? (best != null ? `模試 ${best}点` : 'はじめる') : 'じゅんび中')));
@@ -98,6 +98,12 @@ function roadMap() {
   screen('🎓 電気工事士への道', map, ...body);
 }
 function roadUnit(S, U) {
+  if (U.build) {
+    screen(U.title, roadMap, h('p', { cls: 'guide' }, `${S.title}　${U.sub}`),
+      h('details', { cls: 'formulas', open: '' }, h('summary', {}, '手順を見る'), h('div', {}, rich(U.memo))),
+      h('button', { cls: 'step', on: { click: () => buildPractice(S, U, 0) } }, h('b', {}, '練習する'), h('small', {}, '部屋・3路・家の部屋から順に。配線できたら、つなぎ目のスリーブも答える')));
+    return;
+  }
   const best = rs().best[U.id];
   screen(U.title, roadMap, h('p', { cls: 'guide' }, `${S.title}　${U.sub}`),
     h('details', { cls: 'formulas' }, h('summary', {}, U.memo === 'FORMULAS' ? 'おぼえる公式を見る' : 'おぼえる表を見る'), h('div', {}, rich(U.memo === 'FORMULAS' ? FORMULAS : U.memo))),
@@ -105,6 +111,36 @@ function roadUnit(S, U) {
     h('p', { cls: 'small' }, '分野をしぼって練習'),
     h('div', { cls: 'topic-grid' }, U.topics.map(t => h('button', { cls: 'chip', on: { click: () => examPractice(U, [t], TOPIC_NAME[t]) } }, TOPIC_NAME[t]))),
     h('button', { cls: 'step', on: { click: () => mockTest(S, U) } }, h('b', {}, '② ミニ模試（10問）'), h('small', {}, (best != null ? `これまでの最高 ${best}点。` : '') + '時間をはかって、最後にまとめて答え合わせ。60点で合格ライン')));
+}
+function buildPractice(S, U, i) {
+  const [n, g] = U.build[i % U.build.length], prob = CHAPTERS[n - 1].gens[g]();
+  const back = () => roadUnit(S, U);
+  const view = problemView(n, prob, {
+    nextLabel: 'つなぎ目のスリーブへ', onNext: () => follow(),
+    onResult: (ok, first, bd) => { if (ok) { rs().solved++; store(); } last = bd; }
+  });
+  let last = null;
+  const follow = () => {
+    const qn = last && sleeveFollow(last.state.wires);
+    if (!qn) { buildPractice(S, U, i + 1); return; }
+    // 盤面をもう一度見せて、つなぎ目を光らせる
+    const host = h('div', { cls: 'board-host' });
+    const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
+    const next = h('button', { cls: 'btn go', hidden: '', on: { click: () => buildPractice(S, U, i + 1) } }, 'つぎの問題');
+    let done = false;
+    const list = examChoices(qn, (k, btn) => {
+      if (done) return; done = true;
+      list.querySelectorAll('button').forEach((b, j) => { b.disabled = true; if (j === qn.answer) b.classList.add('right'); });
+      if (k !== qn.answer) btn.classList.add('wrong');
+      fb.hidden = false; fb.className = 'feedback ' + (k === qn.answer ? 'ok' : 'ng'); fb.innerHTML = '';
+      fb.append(h('b', {}, k === qn.answer ? '正解！' : `ざんねん。正解は ${LABEL[qn.answer]}`), h('p', {}, qn.explain)); next.hidden = false;
+    });
+    screen(`${U.title}：つなぎ目`, back, host, h('div', { cls: 'goal exam-q' }, h('p', {}, qn.text)), list, fb, h('div', { cls: 'actions' }, h('span'), next));
+    const bd = createBoard(host, { parts: last.state.parts, wires: last.state.wires.map(w => Object.assign({}, w, { fixed: true })), colors: true, panel: prob.panel }, { locked: true, editable: false });
+    bd.setProbes([{ t: qn.point, cls: 'pen lit', label: '' }]);
+    window.__cur = { prob: qn };
+  };
+  screen(`${U.title}（${i % U.build.length + 1}/${U.build.length}）`, back, ...view);
 }
 function examChoices(p, onPick) {
   return h('div', { cls: 'choices' }, p.choices.map((c, k) => h('button', { cls: 'btn choice exam-choice', on: { click: (e) => onPick(k, e.currentTarget) } }, h('b', { cls: 'ilabel' }, LABEL[k]), ' ' + c)));
