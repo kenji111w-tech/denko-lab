@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-1';
+const APP_VERSION = '2026.12.11-2';
 const FUTURE = [];
 
 let save = load();
@@ -173,16 +173,22 @@ function roadMap() {
   });
   screen('🎓 電気工事士への道', map, ...body);
 }
+// おぼえる表。長い表は、下まで読んだ所にも「閉じる」をつける（上までもどらなくてよい）
+function memoBox(label, body, len, open) {
+  const d = h('details', Object.assign({ cls: 'formulas' }, open ? { open: '' } : {}), h('summary', {}, label), h('div', {}, body));
+  if (len > 350) d.append(h('button', { cls: 'memo-close', on: { click: () => { d.open = false; d.scrollIntoView({ block: 'start', behavior: 'smooth' }); } } }, '▲ 表を閉じる'));
+  return d;
+}
 function roadUnit(S, U) {
   if (U.build) {
     screen(U.title, roadMap, h('p', { cls: 'guide' }, `${S.title}　${U.sub}`),
-      h('details', { cls: 'formulas', open: '' }, h('summary', {}, '手順を見る'), h('div', {}, rich(U.memo))),
+      memoBox('手順を見る', rich(U.memo), U.memo.length, true),
       h('button', { cls: 'step', on: { click: () => buildPractice(S, U, 0) } }, h('b', {}, '練習する'), h('small', {}, '部屋・3路・家の部屋から順に。配線できたら、つなぎ目のスリーブも答える')));
     return;
   }
   const best = rs().best[U.id];
   screen(U.title, roadMap, h('p', { cls: 'guide' }, `${S.title}　${U.sub}`),
-    h('details', { cls: 'formulas' }, h('summary', {}, U.memo === 'FORMULAS' ? 'おぼえる公式を見る' : 'おぼえる表を見る'), h('div', {}, richPics(U.memo === 'FORMULAS' ? FORMULAS : U.memo))),
+    memoBox(U.memo === 'FORMULAS' ? 'おぼえる公式を見る' : 'おぼえる表を見る', richPics(U.memo === 'FORMULAS' ? FORMULAS : U.memo), (U.memo === 'FORMULAS' ? FORMULAS : U.memo).length),
     h('button', { cls: 'step', on: { click: () => examPractice(U, U.topics, 'ぜんぶまぜて') } }, h('b', {}, '① 練習（ぜんぶまぜて）'), h('small', {}, '1問ずつ答えと解説。何問でも')),
     h('p', { cls: 'small' }, '分野をしぼって練習'),
     h('div', { cls: 'topic-grid' }, U.topics.map(t => h('button', { cls: 'chip', on: { click: () => examPractice(U, [t], TOPIC_NAME[t]) } }, TOPIC_NAME[t]))),

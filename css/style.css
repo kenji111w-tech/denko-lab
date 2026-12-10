@@ -250,3 +250,5 @@ html.big .actions .btn { font-size:.92rem; padding-left:6px; padding-right:6px; 
 .ghost.ghost-edge { stroke-width:8; opacity:.6; }
 .ghost.ghost-w { stroke-width:4; opacity:1; }
 .note.ver { font-size:.8rem; opacity:.7; }
+/* 長いおぼえる表の下の「閉じる」 */
+.memo-close { display: block; margin: 10px auto 2px; padding: 10px 18px; min-height: 44px; border: 1px solid #c9d3e0; border-radius: 22px; background: #fff; color: #1f4f8f; font-size: 15px; font-weight: bold; }
