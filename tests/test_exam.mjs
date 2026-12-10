@@ -1,5 +1,5 @@
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { QS, TOPIC_NAME, ROAD, THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO } from '../js/exam.js';
+import { QS, TOPIC_NAME, ROAD, THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYOQ, runSeq } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -76,7 +76,7 @@ for (let k = 0; k < 3000; k++) for (const c of Object.keys(KEKKAN)) {
   if (p.choices.filter(x => want.has(x)).length !== 1 || !want.has(p.choices[p.answer]) || p.choices.some(x => !NG.has(x) && !OK.has(x)) || new Set(p.choices).size !== 4) fail('kekkan', p);
 }
 // 分野名がぶつかっていないか（同じ名前だと別の単元の問題が出てしまう）
-{ const all = [THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO].flatMap(o => Object.keys(o));
+{ const all = [THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ].flatMap(o => Object.keys(o));
   if (new Set(all).size !== all.length) fail('dup topic', all.filter((x, i) => all.indexOf(x) !== i));
   for (const S of ROAD) for (const U of S.units) for (const t of U.topics || []) { if (!QS[t] || !TOPIC_NAME[t]) fail('topic', t); for (let k = 0; k < 200; k++) { const p = QS[t](); n++; if (p.topic !== t) fail('topic mismatch', [t, p.topic]); } } }
 // 図記号
@@ -104,4 +104,8 @@ for (let k = 0; k < 3000; k++) for (const t of ['ystar', 'delta', 'p3']) {
   }
   if (Math.abs(got - Math.round(want * 10) / 10) > 1e-9 || new Set(p.choices).size !== 4) fail('sanso', [p.text, p.choices, p.answer, want]);
 }
+// 自己保持：決まった操作列の答えを、手で考えた表と照合
+const EXP = [[['start', 'release'], true, true], [['start', 'release'], false, false], [['start', 'release', 'stop'], true, false], [['start', 'release', 'thr'], true, false], [['start'], false, true], [['stop', 'release', 'start', 'release'], true, true], [['start', 'release', 'stop', 'release'], true, false]];
+for (const [seq, hold, want] of EXP) { n++; if (runSeq(seq, hold) !== want) fail('runSeq', [seq, hold]); }
+for (let k = 0; k < 3000; k++) { const p = SEIGYOQ.jiko(); n++; if (p.choices.length !== 2 || ![0, 1].includes(p.answer)) fail('jiko', p); const p2 = SEIGYOQ.seigyo(); n++; if (new Set(p2.choices).size !== 4) fail('seigyo', p2); }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);
