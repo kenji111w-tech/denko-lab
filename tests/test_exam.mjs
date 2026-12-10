@@ -52,7 +52,7 @@ for (let k = 0; k < 3000; k++) {
   if (Math.abs(parseFloat(l.choices[l.answer]) - 2 * li * li * lr) > 1e-9) fail('loss', l);
 }
 // 法令：答えの文がどの問題でも正しい組か（問題文→正解の対応を別に書いて照らす）
-const LAWANS = { '作業をしてよいのは': '一般用電気工作物', '書換えを申請する先': '交付した都道府県知事', '免状は。': '携帯して', '定期講習': '5年以内', '表示の記号': 'ひし形', '電気用品は。': 'PSEなどの表示', '付けることができる': '届出をした', '何V以下': '600V以下', '小出力発電設備': '10kW未満' };
+const LAWANS = { '作業をしてよいのは': '一般用電気工作物', '書換えを申請する先': '交付した都道府県知事', '免状は。': '携帯して', '定期講習': '5年以内', '表示の記号': 'ひし形', '電気用品は。': 'PSEなどの表示', '付けることができる': '届出をして', '何V以下': '600V以下', '小出力発電設備': '10kW未満' };
 for (let k = 0; k < 3000; k++) for (const t of ['license', 'pse', 'kosaku']) {
   const p = LAW[t](); n++; const key = Object.keys(LAWANS).find(x => p.text.includes(x));
   if (!key || !p.choices[p.answer].includes(LAWANS[key]) || new Set(p.choices).size !== 4) fail('law', p);
