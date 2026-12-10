@@ -122,7 +122,7 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
@@ -145,7 +145,9 @@ export const ROAD = [
   { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [
     { id: 'koatsu', title: '高圧受電設備の機器', sub: '単線結線図の略号と、機器の役目', topics: ['ryaku', 'yakume'] },
     { id: 'sanso', title: '三相交流の計算', sub: 'Y結線・Δ結線の電流、三相電力', topics: ['ystar', 'delta', 'p3'],
-      memo: 'おぼえる公式（三相交流）\n・Y結線：1相の電圧＝線間電圧÷√3、線電流＝相電流\n・Δ結線：1相の電圧＝線間電圧、線電流＝相電流×√3\n・三相電力：P ＝ 3 ×（1相の電力）＝ √3 × V × I × 力率\n・同じ抵抗なら、Δ結線の電力はY結線の3倍\n・√3 ≒ 1.73' }] },
+      memo: 'おぼえる公式（三相交流）\n・Y結線：1相の電圧＝線間電圧÷√3、線電流＝相電流\n・Δ結線：1相の電圧＝線間電圧、線電流＝相電流×√3\n・三相電力：P ＝ 3 ×（1相の電力）＝ √3 × V × I × 力率\n・同じ抵抗なら、Δ結線の電力はY結線の3倍\n・√3 ≒ 1.73' },
+    { id: 'henatsu', title: '変圧器', sub: '巻数比と電圧・電流、V結線の出力', topics: ['hen', 'heni', 'vket'],
+      memo: 'おぼえる公式（変圧器）\n・電圧は巻数に比例：V1 ÷ V2 ＝ N1 ÷ N2（＝巻数比 a）\n・電流は巻数に反比例：I1 ÷ I2 ＝ N2 ÷ N1（電力は一次も二次も同じ）\n・V結線の出力＝√3 ×（1台の容量）。利用率 √3÷2 ≒ 86.6 %\n・V結線の出力は、3台のΔ結線の約 57.7 %' }] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [
     { id: 'seigyo', title: '電動機の制御回路', sub: '電磁接触器・熱動継電器・押しボタンと、自己保持の動き', topics: ['seigyo', 'jiko'],
       memo: 'おぼえる表（制御回路）\n・電磁接触器（MC）：コイルに電流→電磁石で接点が閉じる\n・熱動継電器（THR）：過負荷が続くと働き、回路を切らせる（短絡の保護ではない）\n・電磁開閉器＝電磁接触器＋熱動継電器\n・停止ボタン＝b接点（押すと開く）、起動ボタン＝a接点（押すと閉じる）\n・自己保持：起動ボタンに電磁接触器の補助a接点を並列に。離しても回り続け、停止ボタンか熱動継電器で止まる' }] }
@@ -258,6 +260,34 @@ const SANSO = {
   }
 };
 
+// ---------- 第一種 学科：変圧器 ----------
+// 理想変圧器：V1/V2 ＝ N1/N2、I1/I2 ＝ N2/N1（入力の電力＝出力の電力）。V結線の出力＝√3×（1台の容量）
+const HENATSU = {
+  hen() {
+    const a = pick([30, 33, 60, 66]), V2 = pick([100, 200]), V1 = a * V2, N2 = pick([50, 100, 200]), N1 = a * N2;
+    if (Math.random() < 0.5) {
+      const c = choices4(V2, [V1 / N2, V2 * 2, V2 / 2, V1 / a / 3], ' V', (x) => String(Math.round(x)));
+      return q({ topic: 'hen', text: `一次巻線 ${N1} 回、二次巻線 ${N2} 回の変圧器の一次側に ${V1.toLocaleString()} V を加えた。二次側の電圧 [V] は（損失はないものとする）。`, ...c,
+        explain: `電圧は巻数に比例：V2 ＝ V1 × N2 ÷ N1 ＝ ${V1.toLocaleString()} × ${N2} ÷ ${N1} ＝ ${V2} V。巻数比 a ＝ N1 ÷ N2 ＝ ${a}。` });
+    }
+    const c = choices4(a, [a / 2, a * 2, V2 / 10, a + 3], '', (x) => String(Math.round(x * 10) / 10));
+    return q({ topic: 'hen', text: `一次電圧 ${V1.toLocaleString()} V を二次電圧 ${V2} V にする変圧器の巻数比（一次÷二次）は。`, ...c,
+      explain: `巻数比 ＝ 電圧の比 ＝ ${V1.toLocaleString()} ÷ ${V2} ＝ ${a}。` });
+  },
+  heni() {
+    const a = pick([30, 33, 60, 66]), V2 = pick([100, 200]), I2 = pick([30, 60, 90, 120, 150]), I1 = I2 / a;
+    const c = choices4(I1, [I2 * a, I1 * 2, I2 / 10, I1 / 2], ' A', (x) => String(Math.round(x * 100) / 100));
+    return q({ topic: 'heni', text: `一次電圧 ${(a * V2).toLocaleString()} V、二次電圧 ${V2} V の変圧器で、二次側に ${I2} A 流れている。一次側の電流 [A] は（損失はないものとする）。`, ...c,
+      explain: `電力は一次も二次も同じ（V1 × I1 ＝ V2 × I2）。電流は巻数比（${a}）に反比例：I1 ＝ ${I2} ÷ ${a} ＝ ${r2(I1)} A。電圧が高い側ほど電流は小さい。` });
+  },
+  vket() {
+    const P = pick([10, 20, 30, 50, 75, 100]), Pv = Math.sqrt(3) * P;
+    const c = choices4(Pv, [2 * P, 3 * P, P, P / Math.sqrt(3) * 2], ' kVA', (x) => (Math.round(x * 10) / 10).toFixed(1));
+    return q({ topic: 'vket', text: `容量 ${P} kVA の単相変圧器2台をV結線にして三相の負荷に電気を送る。取り出せる三相の容量 [kVA] は（小数第1位まで）。`, ...c,
+      explain: `V結線の出力は1台の容量の √3 倍：√3 × ${P} ≒ ${(Math.round(Pv * 10) / 10).toFixed(1)} kVA。2台分（${2 * P} kVA）ではなく、利用率は √3 ÷ 2 ≒ 0.866。3台でΔ結線にしたときの出力（${3 * P} kVA）とくらべると約 57.7 %。` });
+  }
+};
+
 // ---------- 第一種 学科：高圧受電設備 ----------
 // 出典：農林水産省 電気設備指針（略語集・柱上気中開閉器）、東京電力「高圧受電設備について」、関東電気保安協会パンフ、パナソニック TERASU辞書（進相コンデンサ・高圧進相コンデンサ・高圧カットアウト・気中開閉器）、日本電機工業会「高圧進相コンデンサ設備の正しい取扱い」
 const RYAKU = [['PAS', '高圧交流気中負荷開閉器（柱上気中開閉器）'], ['VCT', '計器用変圧変流器（取引用計器用変成器）'], ['DS', '断路器'], ['LBS', '高圧交流負荷開閉器'],
@@ -322,7 +352,7 @@ const KEKKAN = {
     ['電線を折り曲げると、心線が見える傷が絶縁被覆にある', 'ケーブルの外装に、小さな擦り傷がある程度（折り曲げても中の被覆は見えない）'],
     ['ケーブルの外装に、20mm以上の縦の割れがある', null]]
 };
-const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路' };
+const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力' };
 const KOK = Object.values(KEKKAN).flat().map(x => x[1]).filter(Boolean);
 const KNG = Object.values(KEKKAN).flat().map(x => x[0]);
 function kekkanQ(t) {
@@ -354,7 +384,7 @@ const WORK = {
     ['ケーブル工事で、ケーブルがガス管と近くなるときは、ガス管にふれないようにする', ['ケーブル工事で、ケーブルはガス管にふれていてもよい', 'ケーブル工事で、ケーブルをガス管にそわせて束ねて固定する']],
     ['ケーブル工事で、ケーブルが水道管と近くなるときは、水道管にふれないようにする', ['ケーブル工事で、ケーブルを水道管に巻き付けて固定してよい']]]
 };
-const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路' };
+const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力' };
 function workQ(t) {
   const [right, wrongs] = pick(WORK[t]);
   const others = Object.values(WORK).flat().filter(x => x[0] !== right).map(x => pick(x[1]));
@@ -466,7 +496,7 @@ const INSPECT = {
       explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
   }
 };
-export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ);
+export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ, HENATSU);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -479,4 +509,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYO, SEIGYOQ, runSeq };
+export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYO, SEIGYOQ, runSeq, HENATSU };
