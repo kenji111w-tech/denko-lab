@@ -32,9 +32,9 @@ const ch1 = {
     p.text = '線が1本だけつながっています。あと1本で輪を完成させよう。'; return p;
   },
   build2() {
-    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球あ' }, { id: 'L2', type: 'bulb', name: '豆電球い' }]);
+    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球A' }, { id: 'L2', type: 'bulb', name: '豆電球B' }]);
     return mk({ title: '2つとも光らせよう', text: '豆電球を2つとも光らせよう。つなぎ方は1つではありません。', parts, goal: { L1: '1', L2: '1' },
-      solution: [W('B.p', 'L1.a'), W('L1.b', 'L2.a'), W('L2.b', 'B.n')], hints: ['どちらの豆電球も、＋から−への輪の中に入れます。', '＋→あ→い→−のように1本道でつなぐか、あといを別々の輪にします。'] });
+      solution: [W('B.p', 'L1.a'), W('L1.b', 'L2.a'), W('L2.b', 'B.n')], hints: ['どちらの豆電球も、＋から−への輪の中に入れます。', '＋→A→B→−のように1本道でつなぐか、AとBを別々の輪にします。'] });
   },
   quiz() {
     const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球' }]);
@@ -59,28 +59,28 @@ const ch2 = {
       solution: [W('B.p', 's1.a'), W('s1.b', 'L1.a'), W('L1.b', 'B.n')], hints: ['スイッチは、輪の途中に入れる「切れ目」です。', '＋→スイッチ→豆電球→−の1本道にします。'] });
   },
   each() {
-    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球あ' }, { id: 'L2', type: 'bulb', name: '豆電球い' }, { id: 's1', type: 'switch', name: 'スイッチあ' }, { id: 's2', type: 'switch', name: 'スイッチい' }]);
-    return mk({ title: 'それぞれのスイッチで', text: 'スイッチあで豆電球あ、スイッチいで豆電球いを、別々に点けたり消したりしよう。', parts, goal: { L1: 's1', L2: 's2' },
+    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球A' }, { id: 'L2', type: 'bulb', name: '豆電球B' }, { id: 's1', type: 'switch', name: 'スイッチA' }, { id: 's2', type: 'switch', name: 'スイッチB' }]);
+    return mk({ title: 'それぞれのスイッチで', text: 'スイッチAで豆電球A、スイッチBで豆電球Bを、別々に点けたり消したりしよう。', parts, goal: { L1: 's1', L2: 's2' },
       solution: [W('B.p', 's1.a'), W('s1.b', 'L1.a'), W('L1.b', 'B.n'), W('B.p', 's2.a'), W('s2.b', 'L2.a'), W('L2.b', 'B.n')],
-      hints: ['輪を2つ作ります。どちらの輪も、電池の＋から出て−にもどります（分かれ道）。', '＋→スイッチあ→豆電球あ→−、と、＋→スイッチい→豆電球い→−。1つの端子に線を2本つないでもかまいません。'] });
+      hints: ['輪を2つ作ります。どちらの輪も、電池の＋から出て−にもどります（分かれ道）。', '＋→スイッチA→豆電球A→−、と、＋→スイッチB→豆電球B→−。1つの端子に線を2本つないでもかまいません。'] });
   },
   both() {
-    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球あ' }, { id: 'L2', type: 'bulb', name: '豆電球い' }, { id: 's1', type: 'switch', name: 'スイッチ' }]);
+    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球A' }, { id: 'L2', type: 'bulb', name: '豆電球B' }, { id: 's1', type: 'switch', name: 'スイッチ' }]);
     return mk({ title: '1つのスイッチで2つとも', text: 'スイッチ1つで、豆電球を2つとも点けたり消したりしよう。', parts, goal: { L1: 's1', L2: 's1' },
       solution: [W('B.p', 's1.a'), W('s1.b', 'L1.a'), W('L1.b', 'B.n'), W('s1.b', 'L2.a'), W('L2.b', 'B.n')],
-      hints: ['スイッチを、2つの豆電球の「手前」に入れます。', '＋→スイッチ→そこから豆電球あと豆電球いへ分かれて、それぞれ−へ。'] });
+      hints: ['スイッチを、2つの豆電球の「手前」に入れます。', '＋→スイッチ→そこから豆電球Aと豆電球Bへ分かれて、それぞれ−へ。'] });
   },
   and() {
-    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球' }, { id: 's1', type: 'switch', name: 'スイッチあ' }, { id: 's2', type: 'switch', name: 'スイッチい' }]);
-    return mk({ title: '両方入れたときだけ', text: 'スイッチあとスイッチいを、両方とも入れたときだけ光るようにしよう。', parts, goal: { L1: 's1&&s2' },
+    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球' }, { id: 's1', type: 'switch', name: 'スイッチA' }, { id: 's2', type: 'switch', name: 'スイッチB' }]);
+    return mk({ title: '両方入れたときだけ', text: 'スイッチAとスイッチBを、両方とも入れたときだけ光るようにしよう。', parts, goal: { L1: 's1&&s2' },
       solution: [W('B.p', 's1.a'), W('s1.b', 's2.a'), W('s2.b', 'L1.a'), W('L1.b', 'B.n')],
-      hints: ['どちらか1つでも切れていたら、輪が切れるようにします。', '＋→スイッチあ→スイッチい→豆電球→−の1本道（直列）にします。'] });
+      hints: ['どちらか1つでも切れていたら、輪が切れるようにします。', '＋→スイッチA→スイッチB→豆電球→−の1本道（直列）にします。'] });
   },
   or() {
-    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球' }, { id: 's1', type: 'switch', name: 'スイッチあ' }, { id: 's2', type: 'switch', name: 'スイッチい' }]);
-    return mk({ title: 'どちらか入れたら', text: 'スイッチあかスイッチいの、どちらか1つでも入れたら光るようにしよう。', parts, goal: { L1: 's1||s2' },
+    const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球' }, { id: 's1', type: 'switch', name: 'スイッチA' }, { id: 's2', type: 'switch', name: 'スイッチB' }]);
+    return mk({ title: 'どちらか入れたら', text: 'スイッチAかスイッチBの、どちらか1つでも入れたら光るようにしよう。', parts, goal: { L1: 's1||s2' },
       solution: [W('B.p', 's1.a'), W('B.p', 's2.a'), W('s1.b', 'L1.a'), W('s2.b', 'L1.a'), W('L1.b', 'B.n')],
-      hints: ['電気が通れる道を2本用意します（分かれ道・並列）。', 'スイッチあとスイッチいを横に並べて、どちらを通っても豆電球へ行けるようにします。'] });
+      hints: ['電気が通れる道を2本用意します（分かれ道・並列）。', 'スイッチAとスイッチBを横に並べて、どちらを通っても豆電球へ行けるようにします。'] });
   },
   quiz() {
     const parts = place([{ id: 'B', type: 'battery' }, { id: 'L1', type: 'bulb', name: '豆電球' }, { id: 's1', type: 'switch', name: 'スイッチ' }]);
@@ -99,8 +99,8 @@ const ch2 = {
 // ---------- 第3章 家の電気 100V ----------
 const ch3 = {
   lamp() {
-    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯イ' }, { id: 's1', type: 'switch', name: 'スイッチイ' }]);
-    return mk({ title: '電灯とスイッチ', text: 'スイッチイで電灯イを点けたり消したりしよう。電線の色と、決まりにも気をつけよう。', parts, goal: { R1: 's1' }, rules: true, colors: true,
+    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯（イ）' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }]);
+    return mk({ title: '電灯とスイッチ', text: 'スイッチ（イ）で電灯（イ）を点けたり消したりしよう。電線の色と、決まりにも気をつけよう。', parts, goal: { R1: 's1' }, rules: true, colors: true,
       solution: [W('A.L', 's1.a', 'k'), W('s1.b', 'R1.C', 'r'), W('A.N', 'R1.W', 'w')],
       hints: ['白は電灯の受金側（W）へ。黒はスイッチへ。スイッチから電灯へは帰り線です。', '電源の白→電灯のW（白い線）。電源の黒→スイッチ（黒い線）。スイッチのもう片方→電灯のもう1つの端子（赤い線）。'] });
   },
@@ -110,25 +110,25 @@ const ch3 = {
       solution: [W('A.L', 'O1.L', 'k'), W('A.N', 'O1.W', 'w')], hints: ['コンセントにはスイッチがいりません。電源から直接つなぎます。', '電源の白→コンセントのW（白い線）、電源の黒→コンセントのもう片方（黒い線）。'] });
   },
   room() {
-    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯イ' }, { id: 's1', type: 'switch', name: 'スイッチイ' }, { id: 'O1', type: 'outlet', name: 'コンセント' }]);
-    return mk({ title: '電灯とコンセント', text: 'スイッチイで電灯イを。コンセントにはいつも電気を。', parts, goal: { R1: 's1', O1: '1' }, rules: true, colors: true,
+    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯（イ）' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }, { id: 'O1', type: 'outlet', name: 'コンセント' }]);
+    return mk({ title: '電灯とコンセント', text: 'スイッチ（イ）で電灯（イ）を。コンセントにはいつも電気を。', parts, goal: { R1: 's1', O1: '1' }, rules: true, colors: true,
       solution: [W('A.L', 's1.a', 'k'), W('A.L', 'O1.L', 'k'), W('s1.b', 'R1.C', 'r'), W('A.N', 'R1.W', 'w'), W('A.N', 'O1.W', 'w')],
       hints: ['白は電灯とコンセントのWへ。黒はスイッチとコンセントへ。', '1つの端子に線を2本つないでかまいません（本物ではジョイントボックスの中でつなぎます）。'] });
   },
   two1() {
-    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯イ' }, { id: 'R2', type: 'lamp', name: '電灯イ' }, { id: 's1', type: 'switch', name: 'スイッチイ' }]);
-    return mk({ title: '1つのスイッチで電灯2つ', text: 'スイッチイで、電灯イを2つとも点けたり消したりしよう。', parts, goal: { R1: 's1', R2: 's1' }, rules: true, colors: true,
+    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯（イ）' }, { id: 'R2', type: 'lamp', name: '電灯（イ）' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }]);
+    return mk({ title: '1つのスイッチで電灯2つ', text: 'スイッチ（イ）で、電灯（イ）を2つとも点けたり消したりしよう。', parts, goal: { R1: 's1', R2: 's1' }, rules: true, colors: true,
       solution: [W('A.L', 's1.a', 'k'), W('s1.b', 'R1.C', 'r'), W('s1.b', 'R2.C', 'r'), W('A.N', 'R1.W', 'w'), W('A.N', 'R2.W', 'w')],
       hints: ['どちらの電灯にも、白を受金側（W）へ。', 'スイッチから出る帰り線を、2つの電灯の中心側へ分けます。'] });
   },
   two2() {
-    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯イ' }, { id: 'R2', type: 'lamp', name: '電灯ロ' }, { id: 's1', type: 'switch', name: 'スイッチイ' }, { id: 's2', type: 'switch', name: 'スイッチロ' }]);
-    return mk({ title: '2つのスイッチと電灯', text: 'スイッチイで電灯イ、スイッチロで電灯ロ。同じ文字どうしが組です。', parts, goal: { R1: 's1', R2: 's2' }, rules: true, colors: true,
+    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯（イ）' }, { id: 'R2', type: 'lamp', name: '電灯（ロ）' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }, { id: 's2', type: 'switch', name: 'スイッチ（ロ）' }]);
+    return mk({ title: '2つのスイッチと電灯', text: 'スイッチ（イ）で電灯（イ）、スイッチ（ロ）で電灯（ロ）。同じ文字どうしが組です。', parts, goal: { R1: 's1', R2: 's2' }, rules: true, colors: true,
       solution: [W('A.L', 's1.a', 'k'), W('A.L', 's2.a', 'k'), W('s1.b', 'R1.C', 'r'), W('s2.b', 'R2.C', 'r'), W('A.N', 'R1.W', 'w'), W('A.N', 'R2.W', 'w')],
-      hints: ['黒は両方のスイッチへ、白は両方の電灯のWへ。', 'スイッチイ→電灯イ、スイッチロ→電灯ロへ帰り線（赤）を引きます。'] });
+      hints: ['黒は両方のスイッチへ、白は両方の電灯のWへ。', 'スイッチ（イ）→電灯（イ）、スイッチ（ロ）→電灯（ロ）へ帰り線（赤）を引きます。'] });
   },
   quiz() {
-    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯イ' }, { id: 's1', type: 'switch', name: 'スイッチイ' }]);
+    const parts = place([{ id: 'A', type: 'ac' }, { id: 'R1', type: 'lamp', name: '電灯（イ）' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }]);
     const v = pick(['ok', 'swWhite', 'lampW', 'whiteHot']);
     const ws = { ok: [W('A.L', 's1.a', 'k'), W('s1.b', 'R1.C', 'r'), W('A.N', 'R1.W', 'w')],
       swWhite: [W('A.N', 's1.a', 'w'), W('s1.b', 'R1.W', 'r'), W('A.L', 'R1.C', 'k')],
@@ -175,21 +175,21 @@ const room = (title, text, devs, goal) => {
   return mk({ title, text, parts, goal, rules: true, colors: true, box: true, tansen: true, solution: boxSolution(parts), hints: boxHints });
 };
 const ch4 = {
-  one: () => room('単線図から配線①', '単線図（お手本）のとおりに、ボックスを通して配線しよう。スイッチイで電灯イ。',
-    [{ id: 'R1', type: 'lamp', name: '電灯イ', sw: 's1' }, { id: 's1', type: 'switch', name: 'スイッチイ' }], { R1: 's1' }),
-  outlet: () => room('単線図から配線②', 'スイッチイで電灯イ。コンセントにはいつも電気を。',
-    [{ id: 'R1', type: 'lamp', name: '電灯イ', sw: 's1' }, { id: 's1', type: 'switch', name: 'スイッチイ' }, { id: 'O1', type: 'outlet', name: 'コンセント' }], { R1: 's1', O1: '1' }),
-  two1: () => room('単線図から配線③', 'スイッチイで、電灯イを2つとも。',
-    [{ id: 'R1', type: 'lamp', name: '電灯イ', sw: 's1' }, { id: 'R2', type: 'lamp', name: '電灯イ', sw: 's1' }, { id: 's1', type: 'switch', name: 'スイッチイ' }], { R1: 's1', R2: 's1' }),
-  two2: () => room('単線図から配線④', 'スイッチイで電灯イ、スイッチロで電灯ロ。',
-    [{ id: 'R1', type: 'lamp', name: '電灯イ', sw: 's1' }, { id: 'R2', type: 'lamp', name: '電灯ロ', sw: 's2' }, { id: 's1', type: 'switch', name: 'スイッチイ' }, { id: 's2', type: 'switch', name: 'スイッチロ' }], { R1: 's1', R2: 's2' }),
-  full: () => room('単線図から配線⑤', 'スイッチイで電灯イ、スイッチロで電灯ロ、コンセントにはいつも電気を。',
-    [{ id: 'R1', type: 'lamp', name: '電灯イ', sw: 's1' }, { id: 'R2', type: 'lamp', name: '電灯ロ', sw: 's2' }, { id: 's1', type: 'switch', name: 'スイッチイ' }, { id: 's2', type: 'switch', name: 'スイッチロ' }, { id: 'O1', type: 'outlet', name: 'コンセント' }], { R1: 's1', R2: 's2', O1: '1' }),
+  one: () => room('単線図から配線①', '単線図（お手本）のとおりに、ボックスを通して配線しよう。スイッチ（イ）で電灯（イ）。',
+    [{ id: 'R1', type: 'lamp', name: '電灯（イ）', sw: 's1' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }], { R1: 's1' }),
+  outlet: () => room('単線図から配線②', 'スイッチ（イ）で電灯（イ）。コンセントにはいつも電気を。',
+    [{ id: 'R1', type: 'lamp', name: '電灯（イ）', sw: 's1' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }, { id: 'O1', type: 'outlet', name: 'コンセント' }], { R1: 's1', O1: '1' }),
+  two1: () => room('単線図から配線③', 'スイッチ（イ）で、電灯（イ）を2つとも。',
+    [{ id: 'R1', type: 'lamp', name: '電灯（イ）', sw: 's1' }, { id: 'R2', type: 'lamp', name: '電灯（イ）', sw: 's1' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }], { R1: 's1', R2: 's1' }),
+  two2: () => room('単線図から配線④', 'スイッチ（イ）で電灯（イ）、スイッチ（ロ）で電灯（ロ）。',
+    [{ id: 'R1', type: 'lamp', name: '電灯（イ）', sw: 's1' }, { id: 'R2', type: 'lamp', name: '電灯（ロ）', sw: 's2' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }, { id: 's2', type: 'switch', name: 'スイッチ（ロ）' }], { R1: 's1', R2: 's2' }),
+  full: () => room('単線図から配線⑤', 'スイッチ（イ）で電灯（イ）、スイッチ（ロ）で電灯（ロ）、コンセントにはいつも電気を。',
+    [{ id: 'R1', type: 'lamp', name: '電灯（イ）', sw: 's1' }, { id: 'R2', type: 'lamp', name: '電灯（ロ）', sw: 's2' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }, { id: 's2', type: 'switch', name: 'スイッチ（ロ）' }, { id: 'O1', type: 'outlet', name: 'コンセント' }], { R1: 's1', R2: 's2', O1: '1' }),
   count() {
     const nL = 1 + (Math.random() * 2 | 0), nO = Math.random() * 2 | 0;
     const devs = [];
-    for (let i = 0; i < nL; i++) devs.push({ id: 'R' + (i + 1), type: 'lamp', name: '電灯イ', sw: 's1' });
-    devs.push({ id: 's1', type: 'switch', name: 'スイッチイ' });
+    for (let i = 0; i < nL; i++) devs.push({ id: 'R' + (i + 1), type: 'lamp', name: '電灯（イ）', sw: 's1' });
+    devs.push({ id: 's1', type: 'switch', name: 'スイッチ（イ）' });
     for (let i = 0; i < nO; i++) devs.push({ id: 'O' + (i + 1), type: 'outlet', name: 'コンセント' });
     const parts = placeBox([{ id: 'A', type: 'ac' }, { id: 'J', type: 'jb', name: 'ボックス' }, ...devs]);
     const n = 1 + nL + nO, start = Math.max(1, n - (Math.random() * 4 | 0));
@@ -200,7 +200,7 @@ const ch4 = {
   order() {
     const v = Math.random() * 3 | 0;
     return mk({ kind: 'quiz', title: '複線図の手順', text: ['単線図から複線図（本物の線の図）を描くとき、最初に引く線はどれ？', '2番目に引く線はどれ？', '最後に引く線はどれ？'][v],
-      parts: placeBox([{ id: 'A', type: 'ac' }, { id: 'J', type: 'jb', name: 'ボックス' }, { id: 'R1', type: 'lamp', name: '電灯イ' }, { id: 's1', type: 'switch', name: 'スイッチイ' }, { id: 'O1', type: 'outlet', name: 'コンセント' }]),
+      parts: placeBox([{ id: 'A', type: 'ac' }, { id: 'J', type: 'jb', name: 'ボックス' }, { id: 'R1', type: 'lamp', name: '電灯（イ）' }, { id: 's1', type: 'switch', name: 'スイッチ（イ）' }, { id: 'O1', type: 'outlet', name: 'コンセント' }]),
       wires: [], colors: true, tansen: true, choices: ['白：電源→電灯・コンセントのW', '黒：電源→スイッチ・コンセント', '帰り線：スイッチ→電灯'], answer: v,
       explain: '順番は ① 白（もどる側を器具へ） ② 黒（送る側をスイッチとコンセントへ） ③ 帰り線（スイッチから電灯へ）。この順に引くと、引き忘れやまちがいがへります。', goal: {} });
   }
@@ -284,12 +284,12 @@ const ch5 = {
   },
   box() {
     const parts = placeBox3([{ id: 'A', type: 'ac' }, { id: 'J', type: 'jb', name: 'ボックス' }, LAMP3(), ...S3()]);
-    return mk({ title: '単線図から 3路', text: '単線図のとおりに、ボックスを通して配線しよう。どちらの3路でも電灯を点けたり消したりできるように。', parts,
+    return mk({ title: '単線図から3路', text: '単線図のとおりに、ボックスを通して配線しよう。どちらの3路でも電灯を点けたり消したりできるように。', parts,
       goal: { R1: 'x:s1,s2' }, rules: true, colors: true, box: true, tansen: true, solution: box3Solution(parts, 's1', 's2'), hints: box3Hints });
   },
   boxOut() {
     const parts = placeBox3([{ id: 'A', type: 'ac' }, { id: 'J', type: 'jb', name: 'ボックス' }, LAMP3(), ...S3(), { id: 'O1', type: 'outlet', name: 'コンセント' }]);
-    return mk({ title: '単線図から 3路とコンセント', text: '3路スイッチで階段の電灯を。コンセントにはいつも電気を。', parts,
+    return mk({ title: '単線図から3路とコンセント', text: '3路スイッチで階段の電灯を。コンセントにはいつも電気を。', parts,
       goal: { R1: 'x:s1,s2', O1: '1' }, rules: true, colors: true, box: true, tansen: true, solution: box3Solution(parts, 's1', 's2'), hints: box3Hints });
   },
   state() {
@@ -357,7 +357,7 @@ const ch6 = {
   },
   outlets() {
     const k = 1 + (Math.random() * 2 | 0);
-    const parts = [...panelParts(), ...placeRoom([{ id: 'O1', type: 'outlet', name: '台所のコンセント' }, { id: 'O2', type: 'outlet', name: '台所のコンセント' }])];
+    const parts = [...panelParts(), ...placeRoom([{ id: 'O1', type: 'outlet', name: '台所のコンセント1' }, { id: 'O2', type: 'outlet', name: '台所のコンセント2' }])];
     return pmk({ title: 'コンセント2つ', text: `台所のコンセント2つを、【回路${k}】から配線しよう（1つの回路で、2か所に分けます）。`, parts,
       goal: { O1: circ(k), O2: circ(k) }, solution: [...outSol(k, 'O1'), ...outSol(k, 'O2')] });
   },
@@ -563,12 +563,12 @@ const FIX = { bulb: '電球を新しいものに替えます。', trip: '使い�
   sw3: 'ブレーカーを切ってから、電源の黒を3路スイッチの「0」に、渡り線を「1」と「3」につなぎなおします。' };
 // お手本の調べ方（[やること, 分]）
 const BEST = {
-  bulb: [['スイッチを「入」にする', 0], ['テスター電圧：電灯のWと中心側 → 100V（電灯までは電気が来ている）', 2], ['電球を替えてみる → 点いた', 3]],
+  bulb: [['スイッチを「入」にする', 0], ['テスター（電圧）：電灯のWと中心側 → 100V（電灯までは電気が来ている）', 2], ['電球を替えてみる → 点いた', 3]],
   trip: [['分電盤を見る → 回路1のブレーカーが「落ちた」', 0]],
   black: [['スイッチを「入」にする', 0], ['検電器：スイッチの黒の側 → 光らない', 1], ['検電器：ブレーカーの黒 → 光る（この間の黒の線が切れている）', 1]],
   ret: [['スイッチを「入」にする', 0], ['検電器：スイッチの電灯の側 → 光る', 1], ['検電器：電灯の中心側 → 光らない（この間の帰り線が切れている）', 1]],
   white: [['スイッチを「入」にする', 0], ['検電器：電灯のW → 白なのに光る（白にもどれない）', 1]],
-  sw: [['スイッチを「入」にする', 0], ['テスター電圧：スイッチの両側 → 「入」なのに100V（中がつながっていない）', 2]],
+  sw: [['スイッチを「入」にする', 0], ['テスター（電圧）：スイッチの両側 → 「入」なのに100V（中がつながっていない）', 2]],
   outK: [['検電器：コンセントの黒の側 → 光らない', 1], ['検電器：ブレーカーの黒 → 光る（この間の黒の線が切れている）', 1]],
   outW: [['検電器：コンセントのW → 白なのに光る（白にもどれない）', 1]],
   swWhite: [['スイッチを「切」にする', 0], ['検電器：電灯の中心側 → 切っているのに光る', 1], ['線を見る：スイッチに白がつながっている', 0]],

@@ -5,8 +5,8 @@ const fx = (a, b, color) => ({ id: 'f' + a + b, a, b, color, fixed: true });
 const mv = (a, b, color) => ({ id: 'm' + a + b, a, b, color });
 
 
-const R4 = () => [{ id: 'A', type: 'ac', x: 70, y: 60 }, { id: 'J', type: 'jb', x: 180, y: 205, name: 'ボックス' }, { id: 'R1', type: 'lamp', x: 290, y: 60, name: '電灯イ' },
-  { id: 's1', type: 'switch', x: 70, y: 350, name: 'スイッチイ' }, { id: 'O1', type: 'outlet', x: 290, y: 350, name: 'コンセント' }];
+const R4 = () => [{ id: 'A', type: 'ac', x: 70, y: 60 }, { id: 'J', type: 'jb', x: 180, y: 205, name: 'ボックス' }, { id: 'R1', type: 'lamp', x: 290, y: 60, name: '電灯（イ）' },
+  { id: 's1', type: 'switch', x: 70, y: 350, name: 'スイッチ（イ）' }, { id: 'O1', type: 'outlet', x: 290, y: 350, name: 'コンセント' }];
 const W4 = [fx('A.N', 'J.j1', 'w'), fx('J.j1', 'R1.W', 'w'), fx('J.j1', 'O1.W', 'w')];
 const K4 = [fx('A.L', 'J.j2', 'k'), fx('J.j2', 's1.a', 'k'), fx('J.j2', 'O1.L', 'k')];
 const RET4 = [fx('s1.b', 'J.j3', 'r'), fx('J.j3', 'R1.C', 'r')];
@@ -31,15 +31,15 @@ export const LESSONS = {
       parts: [{ id: 'B', type: 'battery', x: 180, y: 70 }, { id: 's1', type: 'switch', x: 180, y: 190, name: 'スイッチ' }, { id: 'L1', type: 'bulb', x: 180, y: 320, name: '豆電球' }],
       wires: [fx('B.p', 's1.b'), fx('s1.a', 'L1.a'), fx('L1.b', 'B.n')], goal: (r) => r.lit.L1, done: '点いた！ もう一度タップすると「切」になって、輪が切れて消えます。' },
     { text: 'スイッチを2つ、1本道に並べると【直列】。両方とも「入」にしないと光りません。光らせてみよう。',
-      parts: [{ id: 'B', type: 'battery', x: 180, y: 60 }, { id: 's1', type: 'switch', x: 95, y: 190, name: 'スイッチあ' }, { id: 's2', type: 'switch', x: 265, y: 190, name: 'スイッチい' }, { id: 'L1', type: 'bulb', x: 180, y: 320, name: '豆電球' }],
+      parts: [{ id: 'B', type: 'battery', x: 180, y: 60 }, { id: 's1', type: 'switch', x: 95, y: 190, name: 'スイッチA' }, { id: 's2', type: 'switch', x: 265, y: 190, name: 'スイッチB' }, { id: 'L1', type: 'bulb', x: 180, y: 320, name: '豆電球' }],
       wires: [fx('B.p', 's2.b'), fx('s2.a', 's1.b'), fx('s1.a', 'L1.a'), fx('L1.b', 'B.n')], goal: (r) => r.lit.L1, done: '1本道なので、どちらか1つでも切れていると輪が切れます。' },
-    { text: '分かれ道にすると【並列】。どちらか1つ「入」にするだけで光ります。スイッチいだけを入れてみよう。',
-      parts: [{ id: 'B', type: 'battery', x: 180, y: 60 }, { id: 's1', type: 'switch', x: 95, y: 190, name: 'スイッチあ' }, { id: 's2', type: 'switch', x: 265, y: 190, name: 'スイッチい' }, { id: 'L1', type: 'bulb', x: 180, y: 320, name: '豆電球' }],
-      wires: [fx('B.p', 's1.b'), fx('B.p', 's2.b'), fx('s1.a', 'L1.a'), fx('s2.a', 'L1.a'), fx('L1.b', 'B.n')], goal: (r, st) => r.lit.L1 && !st.parts.find(p => p.id === 's1').on, done: 'スイッチいの道を通って電気が流れました。道が2本あるので、どちらか1つで光ります。' },
+    { text: '分かれ道にすると【並列】。どちらか1つ「入」にするだけで光ります。スイッチBだけを入れてみよう。',
+      parts: [{ id: 'B', type: 'battery', x: 180, y: 60 }, { id: 's1', type: 'switch', x: 95, y: 190, name: 'スイッチA' }, { id: 's2', type: 'switch', x: 265, y: 190, name: 'スイッチB' }, { id: 'L1', type: 'bulb', x: 180, y: 320, name: '豆電球' }],
+      wires: [fx('B.p', 's1.b'), fx('B.p', 's2.b'), fx('s1.a', 'L1.a'), fx('s2.a', 'L1.a'), fx('L1.b', 'B.n')], goal: (r, st) => r.lit.L1 && !st.parts.find(p => p.id === 's1').on, done: 'スイッチBの道を通って電気が流れました。道が2本あるので、どちらか1つで光ります。' },
     { text: '豆電球2つを1本道（直列）につなぐと、2つで電気を分け合うので、1つのときより暗くなります。左右を見比べよう。',
       parts: [{ id: 'B', type: 'battery', x: 180, y: 60 }, { id: 'L1', type: 'bulb', x: 95, y: 220, name: '1つだけ' }, { id: 'L2', type: 'bulb', x: 265, y: 190, name: '1本道の1つめ' }, { id: 'L3', type: 'bulb', x: 265, y: 330, name: '1本道の2つめ' }],
       wires: [fx('B.n', 'L1.a'), fx('L1.b', 'B.p'), fx('B.p', 'L2.a'), fx('L2.b', 'L3.a'), fx('L3.b', 'B.n')], locked: true },
-    { text: 'まとめ\n・スイッチは輪の切れ目。入でつながり、切で切れる\n・1本道（直列）：全部「入」で光る\n・分かれ道（並列）：どれか1つ「入」で光る', summary: true }
+    { text: 'まとめ\n・スイッチは輪の切れ目。「入」でつながり、「切」で切れる\n・1本道（直列）：全部「入」で光る\n・分かれ道（並列）：どれか1つ「入」で光る', summary: true }
   ],
   3: [
     { text: '家のコンセントや電灯の電気は、ふつう【100V】（エアコンなどには200Vもあります）。乾電池（1.5V）よりずっと強く、さわると感電して危険です。電源には【黒】と【白】の2つの端子があります。',
@@ -47,13 +47,13 @@ export const LESSONS = {
     { text: '【黒】は電気を送る側（非接地側）、【白】はもどる側（接地側）。白は「もどる側」の目じるしです。コンセントは黒と白で直接つなぎます。',
       parts: [{ id: 'A', type: 'ac', x: 180, y: 70 }, { id: 'O1', type: 'outlet', x: 180, y: 270, name: 'コンセント' }], wires: [fx('A.L', 'O1.L', 'k'), fx('A.N', 'O1.W', 'w')], showLive: true },
     { text: 'スイッチは【黒の側】に入れます。スイッチから電灯へ行く線を【帰り線】といいます。スイッチを入れてみよう。赤い点は「電気が来ている所」です。',
-      parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチイ' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯イ' }],
+      parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチ（イ）' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯（イ）' }],
       wires: [fx('A.L', 's1.a', 'k'), fx('s1.b', 'R1.C', 'r'), fx('A.N', 'R1.W', 'w')], showLive: true, goal: (r) => r.lit.R1, done: '点いた！ スイッチを切ると、電灯には電気が来なくなります（赤い点が消える）。だから電球を替えるときも安全です。' },
     { text: 'もし、スイッチを【白の側】に入れると…。スイッチが「切」なのに、電灯に赤い点（電気が来ている）がついています。電球を替えるときに感電するおそれがあります。',
-      parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチイ' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯イ' }],
+      parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチ（イ）' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯（イ）' }],
       wires: [fx('A.N', 's1.a', 'w'), fx('s1.b', 'R1.W', 'r'), fx('A.L', 'R1.C', 'k')], showLive: true },
     { text: '電灯の【受金】（電球の口金にふれる、ねじの金具）の端子「W」には、白をつなぎます。ここが白なら、電球を替えるとき金具にさわっても電気が来ていません。',
-      parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチイ' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯イ' }],
+      parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチ（イ）' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯（イ）' }],
       wires: [fx('A.L', 's1.a', 'k'), fx('s1.b', 'R1.C', 'r'), fx('A.N', 'R1.W', 'w')], showLive: true },
     { text: 'まとめ（家の電気の決まり）\n① スイッチは黒の側に入れる\n② 電灯の受金（W）とコンセントのWには白\n③ 白い電線は、もどる側にだけ使う（このアプリの約束。迷わないため）\n④ 黒と白を直接つなぐとショート（ブレーカーが落ちる）', summary: true }
   ]
@@ -159,7 +159,7 @@ LESSONS[8] = [
     parts: P8(), wires: W8, panel: PANEL, meter: ['pen'],
     goal: (r, st, log) => log.some(x => x.mode === 'pen' && x.lit) && log.some(x => x.mode === 'pen' && !x.lit && ['O1.W', 'R1.W', 'B1.No'].includes(x.a)),
     done: '黒の側では光り、W（白＝接地側）では光りません。白は大地と同じ0Vだからです。検電器で、黒と白を見分けられます。' },
-  { text: '【テスター】の電圧のはかり方：赤い棒と黒い棒を2つの端子に当てると、その間の電圧がわかります。コンセントの2つの端子の間を測ろう（赤→黒の順にタップ）。',
+  { text: '【テスター】の電圧の測り方：赤い棒と黒い棒を2つの端子に当てると、その間の電圧がわかります。コンセントの2つの端子の間を測ろう（赤→黒の順にタップ）。',
     parts: P8(), wires: W8, panel: PANEL, meter: ['volt'],
     goal: (r, st, log) => log.some(x => x.mode === 'volt' && pair(x, 'O1.L', 'O1.W') && x.v === 100), done: '約100V。家のコンセントの電圧です。' },
   { text: 'スイッチが「切」のとき、スイッチの両側の端子の間を測ってみよう。測ったら、スイッチをタップして「入」にすると、どうなるかな。',

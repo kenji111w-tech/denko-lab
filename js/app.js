@@ -13,7 +13,7 @@ const FUTURE = [];
 let save = load();
 function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
 function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } }
-const cs = (n) => save.chap[n] = save.chap[n] || { lesson: false, solved: 0, passed: false, best: 0 };
+const cs = (n) => save.chap[n] = Object.assign({ lesson: false, solved: 0, passed: false, best: 0 }, save.chap[n]); // 古い保存データに足りない項目があってもこわれないように
 const isOpen = (n) => n === 1 || cs(n - 1).passed;
 function applySize() { document.documentElement.classList.toggle('big', !!save.big); }
 applySize();
@@ -198,7 +198,7 @@ function chapter(n) {
   const C = CHAPTERS[n - 1], s = cs(n);
   screen(`第${n}章 ${C.title}`, map,
     h('p', { cls: 'guide' }, C.sub),
-    h('button', { cls: 'step' + (s.lesson ? ' done' : ''), on: { click: () => lesson(n, 0) } }, h('b', {}, '① 見てさわる'), h('small', {}, s.lesson ? 'みおわった' : 'まずはここから')),
+    h('button', { cls: 'step' + (s.lesson ? ' done' : ''), on: { click: () => lesson(n, 0) } }, h('b', {}, '① 見てさわる'), h('small', {}, s.lesson ? '見おわった' : 'まずはここから')),
     h('button', { cls: 'step', on: { click: () => practice(n, 0, null) } }, h('b', {}, '② 練習'), h('small', {}, `何問でも。いままでに ${s.solved} 問正解`)),
     C.search ? h('button', { cls: 'step house-step', on: { click: () => search('') } }, h('b', {}, '🔍 症状からさがす'), h('small', {}, '「電灯が点かない」などの症状から、どこを見るかがわかる')) : '',
     C.house ? h('button', { cls: 'step house-step', on: { click: () => house() } }, h('b', {}, '★ 家一軒を配線する'), h('small', {}, `4部屋を配線して、家じゅうを点ける（${houseDone()}/4部屋 完成）`)) : '',
@@ -213,7 +213,7 @@ function tansen(parts) {
   const svg = S('svg', { viewBox: `0 0 360 ${H}`, class: 'tansen-svg', role: 'img', 'aria-label': '単線図' });
   parts.forEach(p => { if (p !== jb) S('line', { x1: jb.x, y1: jb.y, x2: p.x, y2: p.y, class: 'ts-line' }, svg); });
   parts.forEach(p => {
-    const { x, y } = p, mark = p.mark || (p.name || '').slice(-1);
+    const { x, y } = p, mark = p.mark || ((p.name || '').match(/（(.+?)）$/) || [])[1] || (p.name || '').slice(-1);
     if (p.type === 'ac') { S('rect', { x: x - 34, y: y - 18, width: 68, height: 36, rx: 6, class: 'ts-box' }, svg); S('text', { x, y: y + 6, class: 'ts-t' }, svg).textContent = '電源'; }
     if (p.type === 'jb') S('circle', { cx: x, cy: y, r: 9, class: 'ts-box' }, svg);
     if (p.type === 'lamp') { S('circle', { cx: x, cy: y, r: 16, class: 'ts-box' }, svg); S('path', { d: `M${x - 11} ${y - 11}L${x + 11} ${y + 11}M${x + 11} ${y - 11}L${x - 11} ${y + 11}`, class: 'ts-line thin' }, svg); S('text', { x: x + 30, y: y + 6, class: 'ts-t' }, svg).textContent = mark; }
@@ -344,8 +344,8 @@ function diagView(n, prob, { onResult, nextLabel, onNext, testMode }) {
     if (!tap || answered) return;
     const P = bd.state.parts;
     const txt = rd.mode === 'pen' ? `検電器：${termName(P, rd.a)} → ${rd.lit ? '光る' : '光らない'}`
-      : rd.mode === 'volt' ? `テスター電圧：${termName(P, rd.a)}と${termName(P, rd.b)} → ${rd.v}V`
-        : `テスター導通：${termName(P, rd.a)}と${termName(P, rd.b)} → ${{ wire: 'ピー', load: '器具を通ってつながる', none: '鳴らない' }[rd.c]}`;
+      : rd.mode === 'volt' ? `テスター（電圧）：${termName(P, rd.a)}と${termName(P, rd.b)} → ${rd.v}V`
+        : `テスター（導通）：${termName(P, rd.a)}と${termName(P, rd.b)} → ${{ wire: 'ピー', load: '器具を通ってつながる', none: '鳴らない' }[rd.c]}`;
     add(txt, COST[rd.mode]);
   });
   wrap.push(mt.m.el, timeEl);
@@ -468,7 +468,7 @@ function houseWidget(hs, opt = {}) {
         if (outs.length) row.append(h('span', { cls: 'hout' + (outs.every(p => st.lit[p.id]) ? ' on' : '') }, 'コンセント' + (outs.length > 1 ? '×' + outs.length : '') + (outs.every(p => st.lit[p.id]) ? ' 使える' : ' 使えない')));
         card.append(row);
       }
-      if (opt.onOpen) card.append(h('button', { cls: 'btn ' + (r.done ? 'small' : 'go small'), on: { click: () => opt.onOpen(key) } }, r.done ? '配線をやり直す' : '配線する ›'));
+      if (opt.onOpen) card.append(h('button', { cls: 'btn ' + (r.done ? 'small' : 'go small'), on: { click: () => opt.onOpen(key) } }, r.done ? '配線をやりなおす' : '配線する ›'));
       grid.append(card);
     });
     box.append(h('div', { cls: 'hroof', 'aria-hidden': 'true' }), pb, grid);
@@ -481,7 +481,7 @@ function house() {
   const hs = save.house, nd = houseDone();
   const all = nd === ROOM_KEYS.length;
   const msg = all ? h('div', { cls: 'done' }, rich('家じゅう完成！ 分電盤のブレーカーや、部屋のスイッチをさわってみよう。回路を切ると、その回路の部屋だけ止まります。【主幹】を切ると家じゅう止まります。'))
-    : h('p', { cls: 'guide' }, '部屋をえらんで配線しよう。どの部屋も、分電盤から部屋のボックスまでは線が来ています。');
+    : h('p', { cls: 'guide' }, '部屋を選んで配線しよう。どの部屋も、分電盤から部屋のボックスまでは線が来ています。');
   screen('家一軒を配線する', () => chapter(7), h('p', { cls: 'counter' }, `${nd} / ${ROOM_KEYS.length} 部屋 完成`), msg,
     houseWidget(hs, { onOpen: (k) => houseRoom(k), onChange: store }),
     all ? h('div', { cls: 'actions' }, h('span'), h('button', { cls: 'btn', on: { click: () => { save.house = newHouse(); store(); house(); } } }, '新しい家（配置を変えて）')) : '');
