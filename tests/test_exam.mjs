@@ -1,5 +1,5 @@
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ } from '../js/exam.js';
+import { QS, TOPIC_NAME, ROAD, THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -65,7 +65,7 @@ for (let k = 0; k < 3000; k++) for (const c of ['tool', 'material', 'device']) {
 }
 // 施工方法：正解がWORKの正しい文で、ほかの3つはどれも正しい文ではない
 const RIGHTS = new Set(Object.values(WORK).flat().map(x => x[0]));
-for (let k = 0; k < 3000; k++) for (const c of ['pipe', 'earth', 'cable']) {
+for (let k = 0; k < 3000; k++) for (const c of ['pipe', 'pearth', 'cable']) {
   const p = WORKQ[c](); n++;
   if (!WORK[c].some(x => x[0] === p.choices[p.answer]) || p.choices.filter(x => RIGHTS.has(x)).length !== 1 || new Set(p.choices).size !== 4) fail('work', p);
 }
@@ -75,4 +75,10 @@ for (let k = 0; k < 3000; k++) for (const c of Object.keys(KEKKAN)) {
   const p = KEKKANQ[c](); n++; const want = p.text.includes('欠陥になるものは') ? NG : OK;
   if (p.choices.filter(x => want.has(x)).length !== 1 || !want.has(p.choices[p.answer]) || p.choices.some(x => !NG.has(x) && !OK.has(x)) || new Set(p.choices).size !== 4) fail('kekkan', p);
 }
+// 分野名がぶつかっていないか（同じ名前だと別の単元の問題が出てしまう）
+{ const all = [THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ].flatMap(o => Object.keys(o));
+  if (new Set(all).size !== all.length) fail('dup topic', all.filter((x, i) => all.indexOf(x) !== i));
+  for (const S of ROAD) for (const U of S.units) for (const t of U.topics || []) { if (!QS[t] || !TOPIC_NAME[t]) fail('topic', t); for (let k = 0; k < 200; k++) { const p = QS[t](); n++; if (p.topic !== t) fail('topic mismatch', [t, p.topic]); } } }
+// 図記号
+for (let k = 0; k < 3000; k++) { const p = ZU.zukigo(); n++; if (new Set(p.choices).size !== 4 || p.answer < 0) fail('zukigo', p); }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);
