@@ -265,3 +265,6 @@ html.big .actions .btn { flex:1 1 auto; }
 html.big .amp-list { grid-template-columns:repeat(2, 1fr); }
 .diag-tools .btn { word-break:keep-all; overflow-wrap:anywhere; line-height:1.25; }
 html.big .diag-tools .btn { flex:1 1 auto; }
+/* 横向きのスマホ：カメラの切り欠き（左右）に文字やボタンが隠れないように */
+#app { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
+.overlay { padding:max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
