@@ -602,7 +602,7 @@ function diag(fault) {
     if (k != null) Object.assign(wires[k], { broken: true, hideBreak: true });
     if (fault === 'bulb') Object.assign(parts.find(q => q.id === 'R1'), { dead: true, hideDead: true });
     if (fault === 'sw') parts.find(q => q.id === 's1').broken = true;
-    if (fault === 'trip') Object.assign(parts.find(q => q.id === 'B1'), { on: false, trip: true });
+    if (fault === 'trip') Object.assign(parts.find(q => q.id === 'B1'), { on: false, trip: true, over: true });
     if (fault === 'outK' || fault === 'outW') parts.find(q => q.id === 's1').on = true;
   }
   const causes = shuffle({ jb: ['bulb', 'jb', 'black', 'sw', 'trip'], outK: ['outK', 'outW', 'trip'], outW: ['outK', 'outW', 'trip'], trip: ['trip', 'bulb', 'black', 'sw', 'outK'],

@@ -729,4 +729,4 @@ function words() {
 title();
 
 // 点検用（画面を直接開くため。ふだんの動きには関係しない）
-window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS };
+window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen };

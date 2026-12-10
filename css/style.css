@@ -234,3 +234,5 @@ main { padding:12px 14px; }
 .pic-big svg { width:100%; height:auto; display:block; }
 .chap.all-mock { border-style:dashed; border-color:#1d5fa8; background:#f3f8fe; }
 .chap.review-card { border-color:#e08a1e; background:#fff8ef; }
+.short-bar.over { fill:#fff4e0; stroke:#e08a1e; }
+.short-bar.over ~ .short-txt, .short-bar.over ~ .short-sub { fill:#8a4b00; }

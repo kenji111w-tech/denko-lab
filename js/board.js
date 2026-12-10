@@ -137,10 +137,12 @@ export function createBoard(host, prob, opt = {}) {
       if (opt.showLive && r.V[id] != null && r.V[id] > 0.5 && !r.short) E('circle', { cx: x + 11, cy: y - 11, r: 5, class: 'live' }, g);
     }));
     if (tripped.length && !r.short) {
+      // 使いすぎで落ちたブレーカー（over）はショートではないので、ショートの言葉を使わない
+      const over = !stillShort && tripped.every(p => p.over);
       const bh = st.editable || !st.locked ? 64 : 44, by = VH - bh - 8;
-      E('rect', { x: 8, y: by, width: VW - 16, height: bh, rx: 10, class: 'short-bar' + (stillShort ? '' : ' fixed') }, svg);
-      E('text', { x: VW / 2, y: by + 28, class: 'short-txt' }, svg).textContent = stillShort ? `ショート！ ${tripped.map(p => p.name).join('・')}のブレーカーが落ちました` : 'ショートの近道がなくなりました';
-      if (st.editable || !st.locked) E('text', { x: VW / 2, y: by + 50, class: 'short-sub' }, svg).textContent = stillShort ? (st.editable ? '近道の線をはずして、ブレーカーを入れなおそう' : '近道をなくさないと、入れてもまた落ちます') : 'ブレーカーをタップして、入れなおそう';
+      E('rect', { x: 8, y: by, width: VW - 16, height: bh, rx: 10, class: 'short-bar' + (stillShort ? '' : over ? ' over' : ' fixed') }, svg);
+      E('text', { x: VW / 2, y: by + 28, class: 'short-txt' }, svg).textContent = stillShort ? `ショート！ ${tripped.map(p => p.name).join('・')}のブレーカーが落ちました` : over ? `${tripped.map(p => p.name).join('・')}のブレーカーが落ちています` : 'ショートの近道がなくなりました';
+      if (st.editable || !st.locked) E('text', { x: VW / 2, y: by + 50, class: 'short-sub' }, svg).textContent = stillShort ? (st.editable ? '近道の線をはずして、ブレーカーを入れなおそう' : '近道をなくさないと、入れてもまた落ちます') : over ? 'なぜ落ちたのかを確かめてから、入れなおそう' : 'ブレーカーをタップして、入れなおそう';
     }
     // 測る道具を当てた所（印）
     (st.probes || []).forEach(q => {
