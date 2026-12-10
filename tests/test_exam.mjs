@@ -1,7 +1,7 @@
 import { LESSONS } from '../js/content.js';
 import { PICS, picsIn } from '../js/pics.js';
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { QS, TOPIC_NAME, ROAD, THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYOQ, runSeq, HENATSU } from '../js/exam.js';
+import { QS, TOPIC_NAME, ROAD, THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYOQ, runSeq, HENATSU, SETTI, SHUCHI } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -78,7 +78,7 @@ for (let k = 0; k < 3000; k++) for (const c of Object.keys(KEKKAN)) {
   if (p.choices.filter(x => want.has(x)).length !== 1 || !want.has(p.choices[p.answer]) || p.choices.some(x => !NG.has(x) && !OK.has(x)) || new Set(p.choices).size !== 4) fail('kekkan', p);
 }
 // 分野名がぶつかっていないか（同じ名前だと別の単元の問題が出てしまう）
-{ const all = [THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ, HENATSU].flatMap(o => Object.keys(o));
+{ const all = [THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ, HENATSU, SETTI].flatMap(o => Object.keys(o));
   if (new Set(all).size !== all.length) fail('dup topic', all.filter((x, i) => all.indexOf(x) !== i));
   for (const S of ROAD) for (const U of S.units) for (const t of U.topics || []) { if (!QS[t] || !TOPIC_NAME[t]) fail('topic', t); for (let k = 0; k < 200; k++) { const p = QS[t](); n++; if (p.topic !== t) fail('topic mismatch', [t, p.topic]); } } }
 // 図記号
@@ -126,5 +126,14 @@ for (let k = 0; k < 3000; k++) for (const t of ['hen', 'heni', 'vket']) {
   const used = new Set(); for (const S of ROAD) for (const U of S.units) for (const t of U.topics || []) for (let k = 0; k < 300; k++) { const p = QS[t](); picsIn(p.text + p.choices.join() + p.explain).forEach(x => used.add(x)); }
   for (const L of Object.values(LESSONS)) for (const st of L) picsIn(st.text || '').forEach(x => used.add(x));
   const unused = Object.keys(PICS).filter(k => !used.has(k)); console.log('pics', Object.keys(PICS).length, 'unused in questions:', unused.join(',') || 'none');
+}
+// 接地工事：表どおりか、B種は条件の文から分子を決めて計算
+for (let k = 0; k < 3000; k++) {
+  let p = SETTI.shuchi(); n++; const r = p.choices[p.answer];
+  if (!SHUCHI.some(([a, b, c]) => (p.text.startsWith(a) && (r === b || r === c)) || (p.text.includes(c) && r === a))) fail('shuchi', p);
+  p = SETTI.bshu(); n++; const Ig = Number(p.text.match(/電流が (\d+) A/)[1]), num = p.text.includes('施設していない') ? 150 : p.text.includes('1秒以内') ? 600 : 300;
+  if (Math.abs(parseFloat(p.choices[p.answer]) - Math.round(num / Ig * 10) / 10) > 1e-9 || new Set(p.choices).size !== 4) fail('bshu', p);
+  p = SETTI.kubun(); n++; const t = p.text; const want = t.includes('7,000 V をこえる') ? '特別高圧' : (t.includes('600 V 以下') || t.includes('750 V 以下')) && !t.includes('こえ') ? '低圧' : '高圧';
+  if (p.choices[p.answer] !== want) fail('kubun', p);
 }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);

@@ -122,7 +122,7 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
@@ -147,7 +147,8 @@ export const ROAD = [
     { id: 'sanso', title: '三相交流の計算', sub: 'Y結線・Δ結線の電流、三相電力', topics: ['ystar', 'delta', 'p3'],
       memo: 'おぼえる公式（三相交流）\n・Y結線：1相の電圧＝線間電圧÷√3、線電流＝相電流\n・Δ結線：1相の電圧＝線間電圧、線電流＝相電流×√3\n・三相電力：P ＝ 3 ×（1相の電力）＝ √3 × V × I × 力率\n・同じ抵抗なら、Δ結線の電力はY結線の3倍\n・√3 ≒ 1.73' },
     { id: 'henatsu', title: '変圧器', sub: '巻数比と電圧・電流、V結線の出力', topics: ['hen', 'heni', 'vket'],
-      memo: 'おぼえる公式（変圧器）\n・電圧は巻数に比例：V1 ÷ V2 ＝ N1 ÷ N2（＝巻数比 a）\n・電流は巻数に反比例：I1 ÷ I2 ＝ N2 ÷ N1（電力は一次も二次も同じ）\n・V結線の出力＝√3 ×（1台の容量）。利用率 √3÷2 ≒ 86.6 %\n・V結線の出力は、3台のΔ結線の約 57.7 %' }] },
+      memo: 'おぼえる公式（変圧器）\n・電圧は巻数に比例：V1 ÷ V2 ＝ N1 ÷ N2（＝巻数比 a）\n・電流は巻数に反比例：I1 ÷ I2 ＝ N2 ÷ N1（電力は一次も二次も同じ）\n・V結線の出力＝√3 ×（1台の容量）。利用率 √3÷2 ≒ 86.6 %\n・V結線の出力は、3台のΔ結線の約 57.7 %' },
+    { id: 'setti', title: '接地工事と電圧の区分', sub: 'A〜D種の抵抗値と使う所、B種の計算、低圧・高圧・特別高圧', topics: ['shuchi', 'bshu', 'kubun'] }] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [
     { id: 'seigyo', title: '電動機の制御回路', sub: '電磁接触器・熱動継電器・押しボタンと、自己保持の動き', topics: ['seigyo', 'jiko'],
       memo: 'おぼえる表（制御回路）\n・電磁接触器（MC）：コイルに電流→電磁石で接点が閉じる\n・熱動継電器（THR）：過負荷が続くと働き、回路を切らせる（短絡の保護ではない）\n・電磁開閉器＝電磁接触器＋熱動継電器\n・停止ボタン＝b接点（押すと開く）、起動ボタン＝a接点（押すと閉じる）\n・自己保持：起動ボタンに電磁接触器の補助a接点を並列に。離しても回り続け、停止ボタンか熱動継電器で止まる' }] }
@@ -260,6 +261,34 @@ const SANSO = {
   }
 };
 
+// ---------- 第一種 学科：接地工事と電圧の区分 ----------
+// 出典：農林水産省 電気設備指針「接地工事の種類と接地抵抗値」（表4.5-1、C種の使う所は表4.5-3）、パナソニック TERASU辞書（B種接地・D種接地工事・高圧進相コンデンサ・高圧・特別高圧）
+const SHUCHI = [
+  ['A種接地工事', '10 Ω 以下', '高圧の機械器具の金属製の外箱など（例：高圧進相コンデンサ）'],
+  ['B種接地工事', '150 ÷ 1線地絡電流 [Ω] 以下（遮断装置の速さで 300・600 に変わる）', '高圧を低圧に下げる変圧器の、低圧側の中性点'],
+  ['C種接地工事', '10 Ω 以下（0.5 秒以内に動く地絡遮断装置があれば 500 Ω 以下）', '300 V をこえる低圧の機械器具の金属製の外箱など'],
+  ['D種接地工事', '100 Ω 以下（0.5 秒以内に動く地絡遮断装置があれば 500 Ω 以下）', '300 V 以下の低圧の機械器具の金属製の外箱など']];
+const SETTI = {
+  shuchi() {
+    const [nm, ohm, where] = pick(SHUCHI), others = shuffle(SHUCHI.filter(x => x[0] !== nm)).slice(0, 3), mode = pick(['ohm', 'where', 'name']);
+    if (mode === 'ohm') { const ch = shuffle([ohm, ...others.map(x => x[1])]); return q({ topic: 'shuchi', text: `${nm}の接地抵抗値は。`, choices: ch, answer: ch.indexOf(ohm), explain: `${nm}：${ohm}。使う所は、${where}。` }); }
+    if (mode === 'where') { const ch = shuffle([where, ...others.map(x => x[2])]); return q({ topic: 'shuchi', text: `${nm}を施す所として正しいものは。`, choices: ch, answer: ch.indexOf(where), explain: `${nm}は、${where}に施す。抵抗値は ${ohm}。` }); }
+    const ch = SHUCHI.map(x => x[0]); return q({ topic: 'shuchi', text: `次の所に施す接地工事は。\n「${where}」`, choices: ch, answer: ch.indexOf(nm), explain: `${where} → ${nm}（${ohm}）。` });
+  },
+  bshu() {
+    const Ig = pick([2, 3, 4, 5, 6, 10]), k = pick([150, 300, 600]), R = k / Ig;
+    const cond = k === 150 ? '混触したときに高圧側を自動的に遮断する装置は施設していない' : k === 300 ? '混触したとき、1秒をこえ2秒以内に高圧側を自動的に遮断する装置を施設している' : '混触したとき、1秒以内に高圧側を自動的に遮断する装置を施設している';
+    const c = choices4(R, [150 / Ig, 300 / Ig, 600 / Ig, Ig * 10], ' Ω', (x) => String(Math.round(x * 10) / 10));
+    return q({ topic: 'bshu', text: `変圧器の高圧側の電路の1線地絡電流が ${Ig} A のとき、B種接地工事の接地抵抗値の上限 [Ω] は。ただし、${cond}。`, ...c,
+      explain: `B種は「${k} ÷ 1線地絡電流」：${k} ÷ ${Ig} ${Number.isInteger(R) ? '＝' : '≒'} ${Math.round(R * 10) / 10} Ω。分子は、遮断装置なし 150、1秒をこえ2秒以内に遮断 300、1秒以内に遮断 600。` });
+  },
+  kubun() {
+    const rows = [['交流 600 V 以下', '低圧'], ['交流 600 V をこえ 7,000 V 以下', '高圧'], ['7,000 V をこえる', '特別高圧'], ['直流 750 V 以下', '低圧'], ['直流 750 V をこえ 7,000 V 以下', '高圧']];
+    const [r, kind] = pick(rows), ch = ['低圧', '高圧', '特別高圧'];
+    return q({ topic: 'kubun', text: `電気設備技術基準で、「${r}」の電圧の区分は。`, choices: ch, answer: ch.indexOf(kind), explain: `低圧：交流 600 V 以下・直流 750 V 以下。高圧：それをこえて 7,000 V 以下。特別高圧：7,000 V をこえる。→ ${kind}。` });
+  }
+};
+
 // ---------- 第一種 学科：変圧器 ----------
 // 理想変圧器：V1/V2 ＝ N1/N2、I1/I2 ＝ N2/N1（入力の電力＝出力の電力）。V結線の出力＝√3×（1台の容量）
 const HENATSU = {
@@ -352,7 +381,7 @@ const KEKKAN = {
     ['電線を折り曲げると、心線が見える傷が絶縁被覆にある', 'ケーブルの外装に、小さな擦り傷がある程度（折り曲げても中の被覆は見えない）'],
     ['ケーブルの外装に、20mm以上の縦の割れがある', null]]
 };
-const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力' };
+const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分' };
 const KOK = Object.values(KEKKAN).flat().map(x => x[1]).filter(Boolean);
 const KNG = Object.values(KEKKAN).flat().map(x => x[0]);
 function kekkanQ(t) {
@@ -384,7 +413,7 @@ const WORK = {
     ['ケーブル工事で、ケーブルがガス管と近くなるときは、ガス管にふれないようにする', ['ケーブル工事で、ケーブルはガス管にふれていてもよい', 'ケーブル工事で、ケーブルをガス管にそわせて束ねて固定する']],
     ['ケーブル工事で、ケーブルが水道管と近くなるときは、水道管にふれないようにする', ['ケーブル工事で、ケーブルを水道管に巻き付けて固定してよい']]]
 };
-const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力' };
+const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目', ystar: 'Y結線', delta: 'Δ結線', p3: '三相電力', seigyo: '制御回路の部品', jiko: '自己保持回路', hen: '電圧と巻数比', heni: '一次と二次の電流', vket: 'V結線の出力', shuchi: '接地工事の種類', bshu: 'B種の抵抗値', kubun: '電圧の区分' };
 function workQ(t) {
   const [right, wrongs] = pick(WORK[t]);
   const others = Object.values(WORK).flat().filter(x => x[0] !== right).map(x => pick(x[1]));
@@ -432,6 +461,7 @@ ROAD[0].units.find(u => u.id === 'parts').memo = 'おぼえる表（名前と使
 ROAD[0].units.find(u => u.id === 'work').memo = 'おぼえる表（施工方法）\n' + Object.keys(WORK).map(c => `【${WORK_NAME[c]}】\n` + WORK[c].map(([r]) => `・${r}`).join('\n')).join('\n');
 ROAD[1].units.find(u => u.id === 'kekkan').memo = 'おぼえる表（欠陥になるもの）\n' + Object.keys(KEKKAN).map(c => `【${KEKKAN_NAME[c]}】\n` + KEKKAN[c].map(([ng]) => `・${ng}`).join('\n')).join('\n') + '\n【欠陥にならない例】\n' + KOK.map(x => `・${x}`).join('\n');
 ROAD[2].units.find(u => u.id === 'koatsu').memo = 'おぼえる表（略号）\n' + RYAKU.map(([a, b]) => `・${a}：${b}`).join('\n') + '\nおぼえる表（役目）\n' + YAKUME.map(([a, b]) => `・${a}：${b}`).join('\n');
+ROAD[2].units.find(u => u.id === 'setti').memo = 'おぼえる表（接地工事）\n' + SHUCHI.map(([a, b, c]) => `・${a}：${b}。${c}`).join('\n') + '\nおぼえる表（電圧の区分）\n・低圧：交流 600 V 以下、直流 750 V 以下\n・高圧：低圧をこえて 7,000 V 以下\n・特別高圧：7,000 V をこえる';
 const PARTSQ = { tool: () => partsQ('tool'), material: () => partsQ('material'), device: () => partsQ('device') };
 
 // ---------- 第二種 学科：保安に関する法令 ----------
@@ -496,7 +526,7 @@ const INSPECT = {
       explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
   }
 };
-export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ, HENATSU);
+export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ, SANSO, SEIGYOQ, HENATSU, SETTI);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -509,4 +539,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYO, SEIGYOQ, runSeq, HENATSU };
+export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ, SANSO, SEIGYO, SEIGYOQ, runSeq, HENATSU, SETTI, SHUCHI };
