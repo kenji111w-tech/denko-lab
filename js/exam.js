@@ -122,7 +122,7 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', zukigo: '図記号（スイッチ）', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
@@ -142,7 +142,8 @@ export const ROAD = [
     { id: 'fukusen', title: '単線図から複線図', sub: '単線図を見てボックスの中の配線を考え、つなぎ目のリングスリーブまで決める', build: [[4, 'two1'], [4, 'two2'], [4, 'full'], [5, 'box'], [5, 'boxOut'], [7, 'living'], [7, 'kitchen'], [7, 'stairs']],
       memo: '複線図の手順（技能試験の考え方）\n① 白：電源の白 → 電灯・コンセントのW\n② 黒：電源の黒 → スイッチ・コンセント（3路なら片方の0）\n③ 渡り線：3路の1と1、3と3\n④ 帰り線：スイッチ（もう片方の3路の0）→ 電灯\n⑤ つなぎ目の本数を数えて、リングスリーブ（または差込形コネクタ）を決める\n※このアプリでは電線はすべて 1.6 mm として考えます' },
     { id: 'kekkan', title: '欠陥さがし', sub: '仕上がりを見て、欠陥かどうか見分ける（試験センターの判断基準）', topics: ['ksleeve', 'kconn', 'kterm', 'kcable'] }] },
-  { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [] },
+  { id: 'k1g', title: '第一種 学科', sub: '高圧受電設備・電気応用などが加わる', units: [
+    { id: 'koatsu', title: '高圧受電設備の機器', sub: '単線結線図の略号と、機器の役目', topics: ['ryaku', 'yakume'] }] },
   { id: 'k1j', title: '第一種 技能', sub: '電動機の制御回路・変圧器・CT・VT など', units: [] }
 ];
 // ---------- 第二種 学科：配電理論と配線設計 ----------
@@ -183,6 +184,28 @@ const DESIGN = {
       explain: `電線1本での損失は I² × r。` + (three ? `中性線には流れないので、外側の2線ぶん：2 × ${I}² × ${r} ＝ ${r2(P)} W。` : `行きと帰りの2線ぶん：2 × ${I}² × ${r} ＝ ${r2(P)} W。`) });
   }
 };
+
+// ---------- 第一種 学科：高圧受電設備 ----------
+// 出典：農林水産省 電気設備指針（略語集・柱上気中開閉器）、東京電力「高圧受電設備について」、関東電気保安協会パンフ、パナソニック TERASU辞書（進相コンデンサ・高圧進相コンデンサ・高圧カットアウト・気中開閉器）、日本電機工業会「高圧進相コンデンサ設備の正しい取扱い」
+const RYAKU = [['PAS', '高圧交流気中負荷開閉器（柱上気中開閉器）'], ['VCT', '計器用変圧変流器（取引用計器用変成器）'], ['DS', '断路器'], ['LBS', '高圧交流負荷開閉器'],
+  ['VCB', '真空遮断器'], ['LA', '避雷器'], ['VT', '計器用変圧器'], ['CT', '計器用変流器'], ['ZCT', '零相変流器'], ['SC', '進相コンデンサ'], ['SR', '直列リアクトル'], ['PC', '高圧カットアウト'], ['MCCB', '配線用遮断器（低圧）']];
+const YAKUME = [
+  ['PAS（地絡継電装置付き）', '引込柱の上で電力会社と需要家を区分する開閉器。構内の地絡で開いて、まわりを停電させる波及事故を防ぐ'],
+  ['VCT（計器用変圧変流器）', '電力会社が取引用の電力量を測るために置く。VTとCTを組み合わせた構造'],
+  ['キュービクル（キュービクル式高圧受電設備）', '高圧で受電するための機器・変圧器・コンデンサなどを、1つの接地された金属製の箱に収めた受電設備'],
+  ['SC（進相コンデンサ）', '遅れの無効電力を打ち消して、力率を改善する'],
+  ['SR（直列リアクトル）', '進相コンデンサと組み合わせ、高調波や突入電流を抑える'],
+  ['PC（高圧カットアウト）', '小さな変圧器（300kVAまで）やコンデンサ（50kvarまで）の一次側で開閉と過負荷保護をする']];
+function koatsuQ(t) {
+  const list = t === 'ryaku' ? RYAKU : YAKUME, [a, b] = pick(list), others = shuffle(list.filter(x => x[0] !== a)).slice(0, 3);
+  if (t === 'ryaku' || Math.random() < 0.5) {
+    const ch = shuffle([b, ...others.map(x => x[1])]);
+    return q({ topic: t, text: t === 'ryaku' ? `高圧受電設備の単線結線図で「${a}」と書かれた機器の名前は。` : `「${a}」の役目として正しいものは。`, choices: ch, answer: ch.indexOf(b), explain: `${a}：${b}。` });
+  }
+  const ch = shuffle([a, ...others.map(x => x[0])]);
+  return q({ topic: t, text: `次の役目をもつものは。\n「${b}」`, choices: ch, answer: ch.indexOf(a), explain: `${b} → ${a}。` });
+}
+const KOATSUQ = { ryaku: () => koatsuQ('ryaku'), yakume: () => koatsuQ('yakume') };
 
 // ---------- 第二種 学科：配線図の図記号（スイッチ） ----------
 // 出典：パナソニック「配線図記号の読み方：スイッチ・コンセント」（国土交通省 公共建築設備工事標準図より抜粋、JIS C 0303 による）
@@ -226,7 +249,7 @@ const KEKKAN = {
     ['電線を折り曲げると、心線が見える傷が絶縁被覆にある', 'ケーブルの外装に、小さな擦り傷がある程度（折り曲げても中の被覆は見えない）'],
     ['ケーブルの外装に、20mm以上の縦の割れがある', null]]
 };
-const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷' };
+const KEKKAN_NAME = { ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目' };
 const KOK = Object.values(KEKKAN).flat().map(x => x[1]).filter(Boolean);
 const KNG = Object.values(KEKKAN).flat().map(x => x[0]);
 function kekkanQ(t) {
@@ -258,7 +281,7 @@ const WORK = {
     ['ケーブル工事で、ケーブルがガス管と近くなるときは、ガス管にふれないようにする', ['ケーブル工事で、ケーブルはガス管にふれていてもよい', 'ケーブル工事で、ケーブルをガス管にそわせて束ねて固定する']],
     ['ケーブル工事で、ケーブルが水道管と近くなるときは、水道管にふれないようにする', ['ケーブル工事で、ケーブルを水道管に巻きつけて固定してよい']]]
 };
-const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷' };
+const WORK_NAME = { pipe: '管の工事', pearth: '金属管の接地', cable: 'ケーブル工事', ksleeve: 'リングスリーブの接続', kconn: '差込形コネクタの接続', kterm: '器具への結線', kcable: '電線の傷', ryaku: '機器の略号', yakume: '機器の役目' };
 function workQ(t) {
   const [right, wrongs] = pick(WORK[t]);
   const others = Object.values(WORK).flat().filter(x => x[0] !== right).map(x => pick(x[1]));
@@ -305,6 +328,7 @@ function partsQ(cat) {
 ROAD[0].units.find(u => u.id === 'parts').memo = 'おぼえる表（名前と使いみち）\n' + Object.keys(PARTS).map(c => `【${PARTS_NAME[c]}】\n` + PARTS[c].map(([n, u]) => `・${n}：${u}`).join('\n')).join('\n');
 ROAD[0].units.find(u => u.id === 'work').memo = 'おぼえる表（施工方法）\n' + Object.keys(WORK).map(c => `【${WORK_NAME[c]}】\n` + WORK[c].map(([r]) => `・${r}`).join('\n')).join('\n');
 ROAD[1].units.find(u => u.id === 'kekkan').memo = 'おぼえる表（欠陥になるもの）\n' + Object.keys(KEKKAN).map(c => `【${KEKKAN_NAME[c]}】\n` + KEKKAN[c].map(([ng]) => `・${ng}`).join('\n')).join('\n') + '\n【欠陥にならない例】\n' + KOK.map(x => `・${x}`).join('\n');
+ROAD[2].units.find(u => u.id === 'koatsu').memo = 'おぼえる表（略号）\n' + RYAKU.map(([a, b]) => `・${a}：${b}`).join('\n') + '\nおぼえる表（役目）\n' + YAKUME.map(([a, b]) => `・${a}：${b}`).join('\n');
 const PARTSQ = { tool: () => partsQ('tool'), material: () => partsQ('material'), device: () => partsQ('device') };
 
 // ---------- 第二種 学科：保安に関する法令 ----------
@@ -369,7 +393,7 @@ const INSPECT = {
       explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
   }
 };
-export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ);
+export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -382,4 +406,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ };
+export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ };

@@ -1,5 +1,5 @@
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { QS, TOPIC_NAME, ROAD, THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ } from '../js/exam.js';
+import { QS, TOPIC_NAME, ROAD, THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ, KEKKAN, KEKKANQ, RYAKU, YAKUME, KOATSUQ } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -76,9 +76,14 @@ for (let k = 0; k < 3000; k++) for (const c of Object.keys(KEKKAN)) {
   if (p.choices.filter(x => want.has(x)).length !== 1 || !want.has(p.choices[p.answer]) || p.choices.some(x => !NG.has(x) && !OK.has(x)) || new Set(p.choices).size !== 4) fail('kekkan', p);
 }
 // 分野名がぶつかっていないか（同じ名前だと別の単元の問題が出てしまう）
-{ const all = [THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ].flatMap(o => Object.keys(o));
+{ const all = [THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ, KEKKANQ, KOATSUQ].flatMap(o => Object.keys(o));
   if (new Set(all).size !== all.length) fail('dup topic', all.filter((x, i) => all.indexOf(x) !== i));
   for (const S of ROAD) for (const U of S.units) for (const t of U.topics || []) { if (!QS[t] || !TOPIC_NAME[t]) fail('topic', t); for (let k = 0; k < 200; k++) { const p = QS[t](); n++; if (p.topic !== t) fail('topic mismatch', [t, p.topic]); } } }
 // 図記号
 for (let k = 0; k < 3000; k++) { const p = ZU.zukigo(); n++; if (new Set(p.choices).size !== 4 || p.answer < 0) fail('zukigo', p); }
+// 高圧：答えの組が表どおりか
+for (let k = 0; k < 3000; k++) for (const [t, L] of [['ryaku', RYAKU], ['yakume', YAKUME]]) {
+  const p = KOATSUQ[t](); n++; const r = p.choices[p.answer];
+  if (!L.some(([a, b]) => (p.text.includes(`「${a}」`) && b === r) || (p.text.includes(`「${b}」`) && a === r)) || new Set(p.choices).size !== 4) fail('koatsu', p);
+}
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);
