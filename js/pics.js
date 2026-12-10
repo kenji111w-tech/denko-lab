@@ -165,11 +165,51 @@ export const PICS = {
     note: '見た目はふつうのスイッチと同じだが、裏の端子が3つ（0・1・3）ある。2か所で同じ電灯を点けたり消したりするときに使う。',
     svg: W(`<rect x="30" y="20" width="80" height="110" rx="8" fill="#f4f4f0" ${LINE}/><rect x="48" y="40" width="44" height="70" rx="5" fill="#fff" ${LINE}/><path d="M48 75 L92 75" stroke="#ccc"/><text x="70" y="148" font-size="10" text-anchor="middle">表</text>
       <rect x="140" y="20" width="80" height="110" rx="8" fill="#e9eef3" ${LINE}/>${[['0', 50], ['1', 80], ['3', 110]].map(([t, y]) => `<circle cx="164" cy="${y}" r="7" fill="${METAL}" ${LINE}/><text x="196" y="${y + 4}" font-size="13" text-anchor="middle">${t}</text>`).join('')}<text x="180" y="148" font-size="10" text-anchor="middle">裏（端子3つ）</text>`)
+  },
+  '区分開閉器（PAS）': {
+    note: '引込柱（構内の最初の電柱）の上に付ける、灰色の箱形の開閉器。下からひもやレバーで入り切りする。構内で地絡が起きると開いて、まわりの停電（波及事故）を防ぐ。',
+    svg: W(`<rect x="112" y="0" width="16" height="150" fill="#b9b3a8" ${LINE}/><rect x="60" y="40" width="120" height="50" rx="6" fill="#d7dce1" ${LINE}/>
+      ${[80, 120, 160].map(x => `<rect x="${x - 5}" y="18" width="10" height="22" rx="3" fill="#8a6a44"/><path d="M${x} 18 L${x} 6" stroke="${DARK}" stroke-width="3"/>`).join('')}
+      <path d="M170 90 L170 140" stroke="${DARK}" stroke-width="2" stroke-dasharray="4 3"/><circle cx="170" cy="142" r="4" fill="${DARK}"/><text x="40" y="70" font-size="11" text-anchor="middle">PAS</text><text x="100" y="140" font-size="10" text-anchor="end" fill="#555">引込柱</text>`)
+  },
+  'キュービクル': {
+    note: '金属の大きな箱（たんすのような形）。中に、遮断器・変圧器・コンデンサなど高圧で受電する機器がまとめて入っている。扉があり、外箱は接地されている。',
+    svg: W(`<rect x="40" y="16" width="160" height="124" rx="4" fill="#cfd6dc" ${LINE}/><path d="M93 16 L93 140 M147 16 L147 140" ${LINE}/>
+      ${[66, 120, 174].map(x => `<circle cx="${x + 18}" cy="78" r="3" fill="${DARK}"/>${[30, 38, 46].map(y => `<path d="M${x - 16} ${y} L${x + 16} ${y}" stroke="#7f8a96" stroke-width="3"/>`).join('')}`).join('')}<rect x="34" y="136" width="172" height="8" fill="#9aa5b1" ${LINE}/>`)
+  },
+  '真空遮断器': {
+    note: '箱の前に、3本の筒（真空バルブ）が並ぶ遮断器（VCB）。事故のときの大きな電流を切ることができる。',
+    svg: W(`<rect x="50" y="20" width="140" height="110" rx="6" fill="#d7dce1" ${LINE}/>${[85, 120, 155].map(x => `<rect x="${x - 10}" y="34" width="20" height="56" rx="8" fill="#f1e7c9" ${LINE}/>`).join('')}
+      <rect x="70" y="100" width="40" height="20" rx="4" fill="#2fa65a" ${LINE}/><rect x="130" y="100" width="40" height="20" rx="4" fill="#d9363e" ${LINE}/><text x="90" y="114" font-size="10" text-anchor="middle" fill="#fff">入</text><text x="150" y="114" font-size="10" text-anchor="middle" fill="#fff">切</text>`)
+  },
+  '断路器': {
+    note: '碍子（白い絶縁物）の上に、開け閉めできる金属の刃が3つ並ぶ（DS）。電気が来ている電路を切りはなす（分離する）ための開閉器。電流を切るための消弧室がないので、電流が流れていないときに操作する。',
+    svg: W(`<rect x="20" y="118" width="200" height="12" fill="#9aa5b1" ${LINE}/>${[60, 120, 180].map((x, i) => `<rect x="${x - 26}" y="80" width="12" height="38" rx="4" fill="#f4f4f0" ${LINE}/><rect x="${x + 14}" y="80" width="12" height="38" rx="4" fill="#f4f4f0" ${LINE}/>
+      <path d="M${x - 20} 80 L${i === 1 ? x - 6 : x + 20} ${i === 1 ? 30 : 76}" stroke="${METAL}" stroke-width="6" stroke-linecap="round"/>`).join('')}<text x="120" y="22" font-size="10" text-anchor="middle">開いた刃</text>`)
+  },
+  '変圧器': {
+    note: '箱の上に碍子（ブッシング）が並び、横に放熱のひだが付いている。高い電圧（6,600 Vなど）を、使える低い電圧（100 V・200 V）に下げる。',
+    svg: W(`<rect x="60" y="40" width="120" height="96" rx="4" fill="#b9c4ce" ${LINE}/>${[44, 50, 56, 182, 188, 194].map(x => `<rect x="${x}" y="52" width="4" height="74" fill="#9aa5b1"/>`).join('')}
+      ${[85, 120, 155].map(x => `<rect x="${x - 6}" y="12" width="12" height="28" rx="4" fill="#f4f4f0" ${LINE}/>`).join('')}<text x="120" y="96" font-size="12" text-anchor="middle">6600 V → 200 V</text>`)
+  },
+  '進相コンデンサ': {
+    note: '箱形の機器で、上に端子の碍子が付いている（SC）。力率をよくするために使い、ふつう直列リアクトルと組み合わせる。',
+    svg: W(`<rect x="70" y="44" width="100" height="92" rx="4" fill="#d7dce1" ${LINE}/>${[95, 120, 145].map(x => `<rect x="${x - 6}" y="18" width="12" height="26" rx="4" fill="#f4f4f0" ${LINE}/>`).join('')}<text x="120" y="96" font-size="14" text-anchor="middle">SC</text>`)
+  },
+  '計器用変流器': {
+    note: '高圧の回路の電流を、測りやすい小さな電流（5 Aなど）に変える器具（CT）。高圧の線を通し、二次側の端子に電流計や継電器をつなぐ。',
+    svg: W(`<rect x="80" y="40" width="80" height="70" rx="6" fill="#4f6b8a" ${LINE}/><circle cx="120" cy="75" r="16" fill="#fbfaf6" ${LINE}/><path d="M10 75 L230 75" stroke="#d33" stroke-width="6"/>
+      <circle cx="104" cy="122" r="5" fill="${METAL}" ${LINE}/><circle cx="136" cy="122" r="5" fill="${METAL}" ${LINE}/><text x="104" y="142" font-size="10" text-anchor="middle">k</text><text x="136" y="142" font-size="10" text-anchor="middle">l</text><text x="200" y="66" font-size="10" text-anchor="middle">高圧の線</text>`)
+  },
+  '計器用変圧器': {
+    note: '高圧の電圧（6,600 Vなど）を、測りやすい110 Vに下げる小さな変圧器（VT）。二次側に電圧計や継電器をつなぐ。',
+    svg: W(`<rect x="76" y="50" width="88" height="80" rx="6" fill="#4f6b8a" ${LINE}/>${[100, 140].map(x => `<rect x="${x - 6}" y="20" width="12" height="30" rx="4" fill="#f4f4f0" ${LINE}/>`).join('')}
+      <text x="120" y="96" font-size="11" text-anchor="middle" fill="#fff">6600/110 V</text><circle cx="100" cy="140" r="5" fill="${METAL}" ${LINE}/><circle cx="140" cy="140" r="5" fill="${METAL}" ${LINE}/>`)
   }
 };
 // 文の中にある名前（長いものを先に）を見つける。「呼び線挿入器」の中の「呼び線」などは数えない
 // ほかの呼び方（文の中でこの名前が出たら、右の絵を出す）
-const ALIAS = { 'ブレーカー': '配線用遮断器', 'サーマルリレー': '熱動継電器', 'メガー': '絶縁抵抗計', 'アーステスタ': '接地抵抗計', '回路計': 'テスター', 'ほたるスイッチ': '位置表示灯内蔵スイッチ' };
+const ALIAS = { 'ブレーカー': '配線用遮断器', 'サーマルリレー': '熱動継電器', 'メガー': '絶縁抵抗計', 'アーステスタ': '接地抵抗計', '回路計': 'テスター', 'ほたるスイッチ': '位置表示灯内蔵スイッチ', 'PAS': '区分開閉器（PAS）', '区分開閉器': '区分開閉器（PAS）', 'VCB': '真空遮断器', 'DS（': '断路器', 'SC（': '進相コンデンサ' };
 const KEYS = [...Object.keys(PICS), ...Object.keys(ALIAS)].sort((a, b) => b.length - a.length);
 export function picsIn(text) {
   const found = []; let rest = text;
