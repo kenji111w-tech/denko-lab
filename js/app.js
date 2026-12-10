@@ -22,7 +22,7 @@ applySize();
 function h(tag, attrs = {}, ...kids) {
   const e = document.createElement(tag);
   for (const k in attrs) { if (k === 'on') Object.entries(attrs.on).forEach(([ev, f]) => e.addEventListener(ev, f)); else if (k === 'cls') e.className = attrs[k]; else if (attrs[k] != null) e.setAttribute(k, attrs[k]); }
-  kids.flat().forEach(c => e.append(c instanceof Node ? c : document.createTextNode(c)));
+  kids.flat(Infinity).filter(c => c != null && c !== false).forEach(c => e.append(c instanceof Node ? c : document.createTextNode(c)));
   return e;
 }
 // 【言葉】をタップできる用語にする
@@ -386,9 +386,10 @@ const COST = { pen: 1, volt: 2, cont: 2 };
 const termName = (parts, t) => {
   const [pid, k] = t.split('.'), p = parts.find(q => q.id === pid) || {};
   if (p.type === 'jb') return 'ボックスの点';
+  if (p.type === 'ac') return `家の電源の${k === 'L' ? '黒' : '白'}`;
   const lab = { brk: { Lo: '黒', No: '白' }, lamp: { W: 'W', C: '中心側' }, outlet: { W: 'W', L: '黒の側' }, sw3: { c: '0', t1: '1', t3: '3' } }[p.type];
   if (p.type === 'switch') return `${p.name || 'スイッチ'}の${(p.flip ? k === 'b' : k === 'a') ? '左' : '右'}の端子`;
-  return `${p.type === 'brk' ? p.name + 'のブレーカー' : p.name}の${lab ? lab[k] : k}`;
+  return `${p.type === 'brk' ? p.name + 'のブレーカー' : p.name || '部品'}の${lab ? lab[k] : k}`;
 };
 function diagView(n, prob, { onResult, nextLabel, onNext, testMode }) {
   const wrap = [];
