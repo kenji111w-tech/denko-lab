@@ -1,5 +1,5 @@
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { THEORY, ZU, INSPECT, DESIGN } from '../js/exam.js';
+import { THEORY, ZU, INSPECT, DESIGN, LAW } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -50,5 +50,11 @@ for (let k = 0; k < 3000; k++) {
   if (Math.abs(parseFloat(v.choices[v.answer]) - (v.text.includes('単相3線式') ? 1 : 2) * vi * vr) > 1e-9) fail('vdrop', v);
   const l = DESIGN.loss(); n++; const lr = +l.text.match(/抵抗が ([\d.]+) Ω/)[1], li = +l.text.match(/(\d+) A/)[1];
   if (Math.abs(parseFloat(l.choices[l.answer]) - 2 * li * li * lr) > 1e-9) fail('loss', l);
+}
+// 法令：答えの文がどの問題でも正しい組か（問題文→正解の対応を別に書いて照らす）
+const LAWANS = { '作業をしてよいのは': '一般用電気工作物', '書換えを申請する先': '交付した都道府県知事', '免状は。': '携帯して', '定期講習': '5年以内', '表示の記号': 'ひし形', '電気用品は。': 'PSEなどの表示', '付けることができる': '届出をした', '何V以下': '600V以下', '小出力発電設備': '10kW未満' };
+for (let k = 0; k < 3000; k++) for (const t of ['license', 'pse', 'kosaku']) {
+  const p = LAW[t](); n++; const key = Object.keys(LAWANS).find(x => p.text.includes(x));
+  if (!key || !p.choices[p.answer].includes(LAWANS[key]) || new Set(p.choices).size !== 4) fail('law', p);
 }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);
