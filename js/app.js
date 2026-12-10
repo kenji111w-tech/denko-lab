@@ -12,7 +12,26 @@ const KEY = 'denko-lab-v1';
 const FUTURE = [];
 
 let save = load();
-function load() { try { return Object.assign({ chap: {}, big: false }, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) { return { chap: {}, big: false }; } }
+// 保存データを読む。古い形や壊れた形でも動くように、足りない所・おかしな所を直してから使う
+function obj(x) { return x && typeof x === 'object' && !Array.isArray(x) ? x : {}; }
+function load() {
+  let s; try { s = JSON.parse(localStorage.getItem(KEY) || '{}'); } catch (e) { s = {}; }
+  s = obj(s);
+  s.chap = obj(s.chap);
+  for (const k in s.chap) { const c = s.chap[k] = obj(s.chap[k]); c.solved = Math.max(0, Math.floor(Number(c.solved)) || 0); c.best = Math.max(0, Math.floor(Number(c.best)) || 0); c.passed = c.passed === true; c.lesson = c.lesson === true; }
+  s.big = s.big === true;
+  if (s.road != null) {
+    const r = s.road = obj(s.road); r.best = obj(r.best); r.rec = obj(r.rec); r.solved = Number(r.solved) || 0;
+    for (const t in r.best) if (typeof r.best[t] !== 'number') delete r.best[t];
+    for (const t in r.rec) if (!Array.isArray(r.rec[t]) || r.rec[t].some(x => x !== 0 && x !== 1)) delete r.rec[t];
+  }
+  if (s.house != null) {
+    const hs = obj(s.house), rooms = obj(hs.rooms);
+    const okRoom = (k) => { const r = obj(rooms[k]), pr = obj(r.prob); return Array.isArray(pr.parts) && Array.isArray(pr.wires) && Array.isArray(pr.solution); };
+    if (ROOM_KEYS.every(okRoom)) { hs.sw = obj(hs.sw); hs.brk = Object.assign({ main: true, 1: true, 2: true, 3: true }, obj(hs.brk)); s.house = hs; } else delete s.house;
+  }
+  return s;
+}
 function store() { try { localStorage.setItem(KEY, JSON.stringify(save)); } catch (e) { } }
 const cs = (n) => save.chap[n] = Object.assign({ lesson: false, solved: 0, passed: false, best: 0 }, save.chap[n]); // 古い保存データに足りない項目があってもこわれないように
 const isOpen = (n) => n === 1 || cs(n - 1).passed;

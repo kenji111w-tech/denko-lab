@@ -236,3 +236,6 @@ main { padding:12px 14px; }
 .chap.review-card { border-color:#e08a1e; background:#fff8ef; }
 .short-bar.over { fill:#fff4e0; stroke:#e08a1e; }
 .short-bar.over ~ .short-txt, .short-bar.over ~ .short-sub { fill:#8a4b00; }
+/* ボタンの文字が1字だけ次の行に落ちないように（大きい文字・せまい画面） */
+.actions .btn { word-break:keep-all; overflow-wrap:anywhere; line-height:1.25; }
+html.big .actions .btn { font-size:.92rem; padding-left:6px; padding-right:6px; }
