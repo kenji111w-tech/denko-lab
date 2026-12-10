@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.10-2';
+const APP_VERSION = '2026.12.10-3';
 const FUTURE = [];
 
 let save = load();
@@ -739,20 +739,35 @@ function practice(n, i, last) {
 // ---------- 確認テスト ----------
 function test(n) {
   const C = CHAPTERS[n - 1], names = C.test.slice();
-  let k = 0, score = 0, last = null;
+  let k = 0, score = 0;
+  const rec = []; // ふりかえり用：1問ずつ（問題・正解したか・そのときの説明）
   const one = () => {
-    const prob = C.gens[names[k]](); last = prob;
+    const prob = C.gens[names[k]]();
     const view = problemView(n, prob, {
       testMode: true, nextLabel: k + 1 < names.length ? 'つぎの問題' : '結果を見る',
       onNext: () => { k++; if (k < names.length) one(); else end(); },
-      onResult: (ok, first) => { if (ok && first) score++; }
+      onResult: (ok, first) => { if (ok && first) score++; setTimeout(() => { const fb = document.querySelector('.feedback'); rec.push({ prob, ok: ok && first, text: fb ? fb.innerText.replace(/テストなので、この問題はここまで。練習でもう一度ためそう。/, '').trim() : '' }); }, 0); }
     });
     screen(`第${n}章 確認テスト ${k + 1}/${names.length}`, () => chapter(n), h('p', { cls: 'counter' }, '確かめるのは1回だけ。ヒントはありません。'), ...view);
   };
   const end = () => {
     const pass = score >= 4, s = cs(n);
     if (pass) s.passed = true; s.best = Math.max(s.best, score); store();
+    const review = rec.map((r, i) => {
+      const box = h('div', { cls: 'review-q ' + (r.ok ? 'ok' : 'ng') }, h('b', {}, `${i + 1}. ${r.ok ? '○' : '×'}　${r.prob.title || ''}`));
+      if (!r.ok) {
+        box.append(h('p', { cls: 'small' }, r.text));
+        // 線を引く問題は、正しいつなぎ方の一例を盤面で見られる
+        if (r.prob.solution && r.prob.kind === 'build') {
+          const host = h('div', { cls: 'board-host' }), d = h('details', {}, h('summary', {}, '正しいつなぎ方の一例を見る'), host);
+          d.addEventListener('toggle', () => { if (d.open && !host.firstChild) createBoard(host, Object.assign({}, r.prob, { wires: r.prob.wires.concat(r.prob.solution) }), { locked: false, editable: false }); });
+          box.append(d);
+        }
+      }
+      return box;
+    });
     screen(`第${n}章 確認テスト`, () => chapter(n), h('div', { cls: 'result ' + (pass ? 'ok' : 'ng') }, h('p', { cls: 'score' }, `${score} / ${names.length}`), h('p', {}, pass ? (n < CHAPTERS.length ? '合格！ 次の章が開きました。' : '合格！ 電気の学校を全部終えました。おめでとう！') : 'あと少し。練習してから、もう一度ためそう。')),
+      ...(rec.some(r => !r.ok) ? [h('p', { cls: 'small' }, 'ふりかえり（まちがえた問題は、そのときの説明つき）')] : []), ...review,
       h('div', { cls: 'actions' }, h('button', { cls: 'btn', on: { click: () => practice(n, 0, null) } }, '練習する'), h('button', { cls: 'btn primary', on: { click: map } }, '章の地図へ')));
   };
   one();
