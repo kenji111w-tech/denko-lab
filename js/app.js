@@ -150,16 +150,18 @@ function examPractice(U, topics, name, stat = { ok: 0, n: 0 }) {
   const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
   const next = h('button', { cls: 'btn go', hidden: '', on: { click: () => examPractice(U, topics, name, stat) } }, 'つぎの問題');
   let done = false;
+  const counter = h('p', { cls: 'counter' }, `正解 ${stat.ok} / ${stat.n}`);
   const list = examChoices(p, (k, btn) => {
     if (done) return; done = true; stat.n++;
     const ok = k === p.answer; if (ok) { stat.ok++; rs().solved++; store(); }
+    counter.textContent = `正解 ${stat.ok} / ${stat.n}`;
     list.querySelectorAll('button').forEach((b, i) => { b.disabled = true; if (i === p.answer) b.classList.add('right'); });
     if (!ok) btn.classList.add('wrong');
     fb.hidden = false; fb.className = 'feedback ' + (ok ? 'ok' : 'ng'); fb.innerHTML = '';
     fb.append(h('b', {}, ok ? '正解！' : `ざんねん。正解は ${LABEL[p.answer]}`), h('p', {}, p.explain));
     next.hidden = false;
   });
-  screen(`練習：${name}`, () => roadUnit(ROAD.find(S => S.units.includes(U)), U), h('p', { cls: 'counter' }, `正解 ${stat.ok} / ${stat.n}`),
+  screen(`練習：${name}`, () => roadUnit(ROAD.find(S => S.units.includes(U)), U), counter,
     h('div', { cls: 'goal exam-q' }, h('small', {}, TOPIC_NAME[p.topic]), h('p', {}, p.text)), list, fb, h('div', { cls: 'actions' }, h('span'), next));
   window.__cur = { prob: p };
 }

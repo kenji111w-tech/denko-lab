@@ -121,7 +121,7 @@ const ZU = {
   }
 };
 
-export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）' };
+export const TOPIC_NAME = { ohm: 'オームの法則', series: '直列の合成抵抗', parallel: '並列の合成抵抗', mixed: '直列と並列の組み合わせ', power: '電力', energy: '電力量・発熱量', wire: '電線の抵抗', sleeve: 'リングスリーブの種類と刻印', connector: '差込形コネクタ', insul: '絶縁抵抗の値', earth: '接地抵抗（D種）', meter: '測定器の名前', allow: '許容電流', branch: '分岐回路', vdrop: '電圧降下', loss: '電力損失', license: '電気工事士法', pse: '電気用品安全法', kosaku: '一般用電気工作物', tool: '工具', material: '材料', device: '器具（スイッチなど）', pipe: '管の工事', earth: '金属管の接地', cable: 'ケーブル工事' };
 
 // 道のり：段階ごとの単元。gen があるものが遊べる単元、ないものは「じゅんび中」
 export const ROAD = [
@@ -130,7 +130,7 @@ export const ROAD = [
     { id: 'design', title: '配電理論と配線設計', sub: '許容電流・分岐回路・電圧降下・電力損失', topics: ['allow', 'branch', 'vdrop', 'loss'],
       memo: 'おぼえる表（配線設計）\n・許容電流（600Vビニル絶縁電線・単線）：1.6 mm 27 A、2.0 mm 35 A、2.6 mm 48 A。管に入れたら電流減少係数をかける（問題に書いてある）\n・分岐回路：20 A遮断器＝電線1.6 mm以上・コンセント20 A以下／30 A＝2.6 mm以上・20〜30 A／40 A＝8 mm²以上・30〜40 A\n・電圧降下：単相2線式は 2 × I × r、つり合った単相3線式は I × r（中性線に流れない）\n・電力損失：どちらも 2 × I² × r' },
     { id: 'parts', title: '機器・器具・材料と工具', sub: '名前と使いみち（工具・材料・器具）', topics: ['tool', 'material', 'device'] },
-    { id: 'work', title: '電気工事の施工方法', sub: '工事の種類と決まり' },
+    { id: 'work', title: '電気工事の施工方法', sub: '管の工事・金属管の接地・ケーブル工事の決まり', topics: ['pipe', 'earth', 'cable'] },
     { id: 'inspect', title: '検査方法', sub: '絶縁抵抗・接地抵抗・測定器', topics: ['insul', 'earth', 'meter'],
       memo: 'おぼえる表（検査）\n・絶縁抵抗の最小値（低圧電路）：使用電圧 300V 以下で対地電圧 150V 以下 → 0.1 MΩ、300V 以下のその他 → 0.2 MΩ、300V をこえる → 0.4 MΩ\n・単相3線式 100/200V は対地電圧 100V なので 0.1 MΩ。三相 200V は 0.2 MΩ\n・D種接地工事：100 Ω 以下（0.5 秒以内に動く漏電遮断器があれば 500 Ω 以下）\n・絶縁抵抗計＝絶縁、接地抵抗計＝接地、クランプ形電流計＝電流、検相器＝相順、テスター＝電圧・導通' },
     { id: 'zu', title: '配線図（つなぐ部品）', sub: 'リングスリーブの種類と刻印・差込形コネクタ（図記号・電線の本数はこれから）', topics: ['sleeve', 'connector'],
@@ -183,6 +183,33 @@ const DESIGN = {
   }
 };
 
+// ---------- 第二種 学科：電気工事の施工方法 ----------
+// 出典：技術評論社 第二種電気工事士 試験対策書の公開見本（金属管工事）、TAC 一問一答（ケーブル工事）、パナソニック TERASU辞書（金属管）、電気設備技術基準（合成樹脂管工事の支持点）
+// [正しい文, まちがいの文たち]
+const WORK = {
+  pipe: [
+    ['金属管工事では、管の中で電線を接続してはならない（接続はボックスの中で）', ['金属管工事では、管の中で電線をリングスリーブで接続してよい', '金属管工事では、テープを巻けば管の中で電線を接続してよい']],
+    ['合成樹脂管工事でも、管の中で電線を接続してはならない', ['合成樹脂管工事なら、管の中で電線を接続してよい']],
+    ['金属管を曲げるとき、曲がりの内側の半径は管の内径の6倍以上にする', ['金属管を曲げるとき、曲がりの内側の半径は管の内径の2倍以上にすればよい', '金属管は、曲がりの半径に決まりはない']],
+    ['合成樹脂管（硬質ポリ塩化ビニル電線管）をサドルで支えるとき、支える点の間は1.5m以下にする', ['合成樹脂管をサドルで支えるとき、支える点の間は3m以下にすればよい', '合成樹脂管をサドルで支えるとき、支える点の間は5m以下にすればよい']],
+    ['木造の建物の屋側（外の壁）の電線路に、金属管工事をしてはならない', ['木造の建物の屋側（外の壁）の電線路は、金属管工事にしなければならない']],
+    ['金属管とボックスは、ボンド線などで電気的に完全に接続する', ['金属管とボックスは、電気的につながないように絶縁する']]],
+  earth: [
+    ['300V以下の低圧の電線を収めた金属管には、D種接地工事をする', ['300V以下の低圧の電線を収めた金属管には、A種接地工事をする', '300V以下の低圧の電線を収めた金属管には、C種接地工事をしなければならない']],
+    ['300Vをこえる低圧の電線を収めた金属管には、C種接地工事をする', ['300Vをこえる低圧の電線を収めた金属管には、D種接地工事をすればよい', '300Vをこえる低圧の電線を収めた金属管は、接地しなくてよい']]],
+  cable: [
+    ['ケーブル工事で、ケーブルがガス管と近くなるときは、ガス管にふれないようにする', ['ケーブル工事で、ケーブルはガス管にふれていてもよい', 'ケーブル工事で、ケーブルをガス管にそわせて束ねて固定する']],
+    ['ケーブル工事で、ケーブルが水道管と近くなるときは、水道管にふれないようにする', ['ケーブル工事で、ケーブルを水道管に巻きつけて固定してよい']]]
+};
+const WORK_NAME = { pipe: '管の工事', earth: '金属管の接地', cable: 'ケーブル工事' };
+function workQ(t) {
+  const [right, wrongs] = pick(WORK[t]);
+  const others = Object.values(WORK).flat().filter(x => x[0] !== right).map(x => pick(x[1]));
+  const ch = shuffle([right, ...shuffle([...wrongs, ...shuffle(others)].filter((v, i, a) => a.indexOf(v) === i)).slice(0, 3)]);
+  return q({ topic: t, text: `${WORK_NAME[t]}について、正しいものは。（ほかの3つはまちがい）`, choices: ch, answer: ch.indexOf(right), explain: `正しいのは「${right}」。` + (t === 'earth' ? '接地工事は300Vを境に、300V以下はD種、300Vをこえる低圧はC種。' : '') });
+}
+const WORKQ = { pipe: () => workQ('pipe'), earth: () => workQ('earth'), cable: () => workQ('cable') };
+
 // ---------- 第二種 学科：機器・器具・材料と工具 ----------
 // 出典：パナソニック TERASU辞書（呼び線挿入器・合成樹脂管用カッター・ケーブルストリッパー・CD管・合成樹脂製可とう電線管・位置表示灯内蔵スイッチ・4路スイッチ・自動点滅器・タイムスイッチ・リモコンスイッチ・差し込みプラグ）、工具メーカーの説明
 // 写真の問題は、名前と使いみちの組で出す（写真や図は使わない）
@@ -219,6 +246,7 @@ function partsQ(cat) {
   return q({ topic: cat, text: `次の説明にあてはまる${PARTS_NAME[cat]}は。\n「${use}」`, choices: ch, answer: ch.indexOf(name), explain: `${use} → ${name}。` });
 }
 ROAD[0].units.find(u => u.id === 'parts').memo = 'おぼえる表（名前と使いみち）\n' + Object.keys(PARTS).map(c => `【${PARTS_NAME[c]}】\n` + PARTS[c].map(([n, u]) => `・${n}：${u}`).join('\n')).join('\n');
+ROAD[0].units.find(u => u.id === 'work').memo = 'おぼえる表（施工方法）\n' + Object.keys(WORK).map(c => `【${WORK_NAME[c]}】\n` + WORK[c].map(([r]) => `・${r}`).join('\n')).join('\n');
 const PARTSQ = { tool: () => partsQ('tool'), material: () => partsQ('material'), device: () => partsQ('device') };
 
 // ---------- 第二種 学科：保安に関する法令 ----------
@@ -283,7 +311,7 @@ const INSPECT = {
       explain: '絶縁抵抗計（メガー）＝絶縁抵抗、接地抵抗計（アーステスタ）＝接地抵抗、クランプ形電流計＝電線をはさんで電流、検相器＝三相の相順。電圧・導通はテスター（回路計）。' });
   }
 };
-export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ);
+export const QS = Object.assign({}, THEORY, ZU, INSPECT, DESIGN, LAW, PARTSQ, WORKQ);
 // 配線できた盤面から、ボックスのつなぎ目のスリーブを問う（電線はすべて 1.6 mm とする）
 export function sleeveFollow(wires) {
   const cnt = {};
@@ -296,4 +324,4 @@ export function sleeveFollow(wires) {
     choices: opts, answer: opts.indexOf(r.size + '・' + r.mark), explain: `1.6 mm ${n}本 → スリーブ「${r.size}」、刻印「${r.mark}」。` + (n === 2 ? '1.6 mm 2本だけは「○」。' : n <= 4 ? '1.6 mm 3〜4本は小のスリーブで刻印「小」。' : '1.6 mm 5〜6本は中。') });
 }
 export function examQuestion(topics) { return QS[pick(topics)](); }
-export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ };
+export { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ };

@@ -1,5 +1,5 @@
 // 試験練習の問題：選択肢が4つでちがうこと、正解を問題文の数字から別に計算して一致すること（node tests/test_exam.mjs）
-import { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ } from '../js/exam.js';
+import { THEORY, ZU, INSPECT, DESIGN, LAW, PARTS, PARTSQ, WORK, WORKQ } from '../js/exam.js';
 let n = 0, bad = 0;
 const fail = (m, p) => { bad++; if (bad < 10) console.log('NG', m, p.text, p.choices, p.answer); };
 const num = (s) => [...s.matchAll(/(\d+(?:\.\d+)?)/g)].map(m => +m[1]);
@@ -62,5 +62,11 @@ for (let k = 0; k < 3000; k++) for (const c of ['tool', 'material', 'device']) {
   const p = PARTSQ[c](); n++; const right = p.choices[p.answer];
   const row = PARTS[c].find(([nm, u]) => p.text.includes(`「${nm}」`) ? u === right : p.text.includes(`「${u}」`) && nm === right);
   if (!row || new Set(p.choices).size !== 4) fail('parts', p);
+}
+// 施工方法：正解がWORKの正しい文で、ほかの3つはどれも正しい文ではない
+const RIGHTS = new Set(Object.values(WORK).flat().map(x => x[0]));
+for (let k = 0; k < 3000; k++) for (const c of ['pipe', 'earth', 'cable']) {
+  const p = WORKQ[c](); n++;
+  if (!WORK[c].some(x => x[0] === p.choices[p.answer]) || p.choices.filter(x => RIGHTS.has(x)).length !== 1 || new Set(p.choices).size !== 4) fail('work', p);
 }
 console.log(n, 'exam questions,', bad, 'bad'); process.exit(bad ? 1 : 0);
