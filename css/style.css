@@ -247,3 +247,5 @@ html.big .actions .btn { font-size:.92rem; padding-left:6px; padding-right:6px; 
 .formulas div.memo-li, .memo div.memo-li { padding:5px 0 5px 1em; text-indent:-1em; border-bottom:1px dashed #e1e6ec; }
 .formulas div.memo-p, .memo div.memo-p { padding:4px 0; }
 .msg .todo-in { font-weight:700; color:#a35400; }
+.ghost.ghost-edge { stroke-width:8; opacity:.6; }
+.ghost.ghost-w { stroke-width:4; opacity:1; }

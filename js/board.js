@@ -122,7 +122,11 @@ export function createBoard(host, prob, opt = {}) {
       if (!r.short && Math.abs(I) > 0.02) E('path', { d, class: 'w-flow' + (I < 0 ? ' rev' : '') }, g);
       if (w.broken && !w.hideBreak) { const [x1, y1] = tpos(w.a), [x2, y2] = tpos(w.b); E('text', { x: (x1 + x2) / 2, y: (y1 + y2) / 2 + 30, class: 'w-break' }, g).textContent = '×'; }
     });
-    if (st.ghost) st.ghost.forEach((w, i) => E('path', { d: wirePath(w, 0), class: 'ghost', stroke: w.color === 'w' ? '#8a8a8a' : WCOLOR[w.color || 'n'] }, ghostG));
+    // 白い線のお手本は、灰色のふちに白の点線（背景の上でも「白」とわかるように）
+    if (st.ghost) st.ghost.forEach((w) => {
+      if (w.color === 'w') { E('path', { d: wirePath(w, 0), class: 'ghost ghost-edge', stroke: '#6b6b6b' }, ghostG); E('path', { d: wirePath(w, 0), class: 'ghost ghost-w', stroke: '#ffffff' }, ghostG); }
+      else E('path', { d: wirePath(w, 0), class: 'ghost', stroke: WCOLOR[w.color || 'n'] }, ghostG);
+    });
     // 部品
     st.parts.forEach(p => drawPart(p, r));
     // 端子
