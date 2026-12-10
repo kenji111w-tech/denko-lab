@@ -256,3 +256,12 @@ html.big .actions .btn { font-size:.92rem; padding-left:6px; padding-right:6px; 
 /* 文の中の小さなボタン（絵・ことば）と家の図のスイッチは、見た目はそのままで、押せる範囲だけ上下に広げる（44px） */
 .pic-btn.sm, .term-link, .hswb { position:relative; }
 .pic-btn.sm::after, .term-link::after, .hswb::after { content:''; position:absolute; left:-2px; right:-2px; top:50%; height:44px; transform:translateY(-50%); }
+/* 測る道具のタブ：「電圧」と「（テスター）」を2行に分けて、変な所で折り返さない */
+.meter-tab small { display:block; font-size:.8em; font-weight:600; }
+/* 文字を大きく：下のボタンは、入りきらなければ下の行へ（「原因を決め／る」のような折り返しをなくす） */
+html.big .actions { flex-wrap:wrap; }
+html.big .actions .btn { flex:1 1 auto; }
+/* 文字を大きく：器具のボタンは2列（「ドライヤ／ー」の折り返しをなくす） */
+html.big .amp-list { grid-template-columns:repeat(2, 1fr); }
+.diag-tools .btn { word-break:keep-all; overflow-wrap:anywhere; line-height:1.25; }
+html.big .diag-tools .btn { flex:1 1 auto; }

@@ -10,7 +10,7 @@ const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-4';
+const APP_VERSION = '2026.12.11-5';
 const FUTURE = [];
 
 let save = load();
@@ -389,7 +389,7 @@ function meter(bd, modes, onRead) {
   let mode = modes[0], pts = [];
   const read = h('div', { cls: 'meter-read' }), sub = h('p', { cls: 'meter-sub' });
   const tabs = h('div', { cls: 'meter-tabs', role: 'radiogroup', 'aria-label': '測る道具' });
-  modes.forEach(m => tabs.append(h('button', { cls: 'meter-tab', role: 'radio', on: { click: () => { mode = m; pts = []; show(); } } }, MODE[m])));
+  modes.forEach(m => { const [main, sub] = MODE[m].split('（'); tabs.append(h('button', { cls: 'meter-tab', role: 'radio', 'aria-label': MODE[m], on: { click: () => { mode = m; pts = []; show(); } } }, main, sub ? h('small', {}, '（' + sub) : null)); });
   const powerOn = () => { const st = bd.state; const b = st.parts.filter(p => p.type === 'brk'); return b.length ? b.some(p => p.on) : true; };
   function show(emit) {
     tabs.querySelectorAll('.meter-tab').forEach((b, k) => { b.classList.toggle('on', modes[k] === mode); b.setAttribute('aria-checked', String(modes[k] === mode)); });
