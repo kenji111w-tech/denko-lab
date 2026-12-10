@@ -168,11 +168,15 @@ function boxSolution(parts) {
   });
   return out;
 }
-const boxHints = ['単線図のとおりに、どの線もボックス（点線の丸）を通します。灰色の点がつなぐ所です。',
-  '① 白：電源の白→ボックス→電灯とコンセントのW。② 黒：電源の黒→ボックス→スイッチとコンセント。③ 帰り線：スイッチ→ボックス→電灯。'];
+// ヒントは、その問題にある器具だけを書く（コンセントがない問題で「コンセント」と言わない）
+const boxHints = (devs) => {
+  const out = devs.some(d => d.type === 'outlet');
+  return ['単線図のとおりに、どの線もボックス（点線の丸）を通します。灰色の点がつなぐ所です。',
+    `① 白：電源の白→ボックス→電灯${out ? 'とコンセント' : ''}のW。② 黒：電源の黒→ボックス→スイッチ${out ? 'とコンセント' : ''}。③ 帰り線：スイッチ→ボックス→電灯。`];
+};
 const room = (title, text, devs, goal) => {
   const parts = placeBox([{ id: 'A', type: 'ac' }, { id: 'J', type: 'jb', name: 'ボックス' }, ...devs]);
-  return mk({ title, text, parts, goal, rules: true, colors: true, box: true, tansen: true, solution: boxSolution(parts), hints: boxHints });
+  return mk({ title, text, parts, goal, rules: true, colors: true, box: true, tansen: true, solution: boxSolution(parts), hints: boxHints(devs) });
 };
 const ch4 = {
   one: () => room('単線図から配線①', '単線図（お手本）のとおりに、ボックスを通して配線しよう。スイッチ（イ）で電灯（イ）。',
@@ -340,9 +344,12 @@ export const APPLIANCES = [['ドライヤー', 1200], ['電子レンジ', 1000],
 const circ = (k) => 'B' + k;
 const lampSol = (k, sw, lamp) => [W(circ(k) + '.Lo', sw + '.a', 'k'), W(sw + '.b', lamp + '.C', 'r'), W(circ(k) + '.No', lamp + '.W', 'w')];
 const outSol = (k, o) => [W(circ(k) + '.Lo', o + '.L', 'k'), W(circ(k) + '.No', o + '.W', 'w')];
-const panelHints = ['どの部屋の線も、分電盤のブレーカーの下の端子（黒・白）から出します。どの回路から出すかは、問題に書いてある番号のとおりに。',
-  'ブレーカーの黒→スイッチ→電灯の中心側（帰り線）、ブレーカーの白→電灯のW。コンセントは、ブレーカーの黒と白から直接。'];
-const pmk = (o) => mk(Object.assign({ panel: PANEL, rules: true, colors: true, hints: panelHints }, o));
+const panelHints = (parts) => {
+  const lamp = parts.some(p => p.type === 'lamp'), out = parts.some(p => p.type === 'outlet');
+  return ['どの部屋の線も、分電盤のブレーカーの下の端子（黒・白）から出します。どの回路から出すかは、問題に書いてある番号のとおりに。',
+    [lamp ? 'ブレーカーの黒→スイッチ→電灯の中心側（帰り線）、ブレーカーの白→電灯のW。' : '', out ? 'コンセントは、ブレーカーの黒と白から直接つなぎます。' : ''].join('')];
+};
+const pmk = (o) => mk(Object.assign({ panel: PANEL, rules: true, colors: true, hints: panelHints(o.parts || []) }, o));
 const ch6 = {
   lamp() {
     const k = 1 + (Math.random() * 2 | 0);
@@ -447,7 +454,7 @@ export function roomProb(key) {
   const all = roomSolution(parts);
   return mk({ room: key, title: `${R.name}（回路${k}）`, text: `分電盤の回路${k}から、${R.name}のボックスまで線が来ています（黒と白）。${R.text}どの線もボックスを通そう。`,
     parts, wires: all.filter(w => w.fixed), solution: all.filter(w => !w.fixed), goal: R.goal(k), rules: true, colors: true, box: true, panel: { x: 8, y: 8, w: 344, h: 152 },
-    hints: ['ボックスには、分電盤から黒と白が来ています。① 白をボックスから電灯・コンセントのWへ。② 黒をボックスからスイッチ（3路なら片方の0）とコンセントへ。',
+    hints: [`ボックスには、分電盤から黒と白が来ています。① 白をボックスから電灯${rest.some(p => p.type === 'outlet') ? '・コンセント' : ''}のWへ。② 黒をボックスから${s3.length ? '片方の3路の0' : 'スイッチ'}${rest.some(p => p.type === 'outlet') ? 'とコンセント' : ''}へ。`,
       s3.length ? '③ 渡り線：3路の1と1、3と3をボックスを通してつなぐ。④ 帰り線：もう片方の3路の0→ボックス→電灯の中心側。' : '③ 帰り線：スイッチのもう片方→ボックス→電灯の中心側。'] });
 }
 const ch7 = {
@@ -487,8 +494,8 @@ const ch8 = {
     const b = base8(), r = solve(b.parts, b.wires, stOf(b.parts));
     const [a, c] = pick([['O1.L', 'O1.W'], ['R1.C', 'R1.W'], ['s1.a', 's1.b'], ['B1.Lo', 'B1.No'], ['s1.a', 'R1.W'], ['O1.W', 'R1.W'], ['s1.b', 'O1.L']]);
     const v = volts(r, a, c), la = penLit(r, a), lc = penLit(r, c);
-    const why = v ? `${TNAME[a]}は${la ? '黒の側（電気が来ている）' : '白の側'}、${TNAME[c]}は${lc ? '黒の側（電気が来ている）' : '白の側'}。差があるので100Vを示します。`
-      : `${TNAME[a]}と${TNAME[c]}は、${la ? '両方とも黒の側' : '両方とも白の側（または電気が来ていない）'}。差がないので0Vです。`;
+    const why = v ? `${TNAME[a]}${la ? 'には電気が来ていて' : 'は白の側で'}、${TNAME[c]}${lc ? 'には電気が来ています' : 'は白の側です'}。差があるので100Vを示します。`
+      : `${TNAME[a]}と${TNAME[c]}は、${la ? '両方とも電気が来ている側（黒の側）' : '両方とも白の側（または電気が来ていない）'}。差がないので0Vです。`;
     return mk({ kind: 'quiz', hide: true, panel: PANEL, title: 'テスターは何V？', text: `スイッチは${swWord(b.parts)}です。テスターの赤い棒を${TNAME[a]}、黒い棒を${TNAME[c]}に当てると、何Vを示すかな。`, ...b,
       marks: [{ t: a, cls: 'red', label: '赤' }, { t: c, cls: 'black', label: '黒' }], meterAfter: ['volt', 'pen'], choices: ['約100V', '0V'], answer: v ? 0 : 1,
       explain: why + (a === 's1.a' && c === 's1.b' ? ' 切れているスイッチの両側には100Vがかかります。入っていれば0Vです。' : ''), goal: {} });
@@ -512,7 +519,7 @@ const ch8 = {
       choices: lampDead ? WNAME.slice(0, 3) : WNAME.slice(3), answer: lampDead ? k : k - 3,
       explain: ['ブレーカーの黒は光るのに、スイッチの黒の側が光らない → その間の黒い線が切れています。', 'スイッチの電灯の側は光るのに、電灯の中心側が光らない → 帰り線が切れています。',
         '電灯の中心側も、白のはずのWも光る → 電灯の先の白い線が切れていて、白（0V）にもどれません。', 'ブレーカーの黒は光るのに、コンセントの黒の側が光らない → 黒い線が切れています。',
-        'コンセントの黒の側もWも光る（WとLの間は0V） → 白い線が切れていて、白にもどれません。'][k], goal: {} });
+        'コンセントの黒の側もWも光る（黒の側とWの間は0V） → 白い線が切れていて、白にもどれません。'][k], goal: {} });
   },
   tools() {
     const q = pick([
