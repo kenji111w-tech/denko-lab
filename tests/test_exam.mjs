@@ -37,7 +37,11 @@ for (let k = 0; k < 3000; k++) {
 for (let k = 0; k < 2000; k++) {
   const a = INSPECT.insul(); n++; const want = a.text.includes('400V') ? '0.4 MΩ' : a.text.includes('三相3線式 200V') ? '0.2 MΩ' : '0.1 MΩ';
   if (a.choices[a.answer] !== want) fail('insul', a);
-  const e = INSPECT.earth(); n++; if (e.choices[e.answer] !== (e.text.includes('0.5 秒以内') && !e.text.includes('施設していない') ? '500 Ω' : '100 Ω')) fail('earth', e);
+  const e = INSPECT.earth(); n++;
+  const elb = e.text.includes('0.5 秒以内') && !e.text.includes('施設していない');
+  const wantE = e.text.includes('種類は') ? (e.text.includes('300V をこえる') ? 'C種接地工事' : 'D種接地工事')
+    : e.text.startsWith('C種') ? (elb ? '500 Ω' : '10 Ω') : (elb ? '500 Ω' : '100 Ω');
+  if (e.choices[e.answer] !== wantE || new Set(e.choices).size !== 4) fail('earth', e);
   const m = INSPECT.meter(); n++; if (new Set(m.choices).size !== 4) fail('meter', m);
 }
 // 配線設計：問題文の数字から別に計算
@@ -54,7 +58,7 @@ for (let k = 0; k < 3000; k++) {
   if (Math.abs(parseFloat(l.choices[l.answer]) - 2 * li * li * lr) > 1e-9) fail('loss', l);
 }
 // 法令：答えの文がどの問題でも正しい組か（問題文→正解の対応を別に書いて照らす）
-const LAWANS = { '作業をしてよいのは': '一般用電気工作物', '書換えを申請する先': '交付した都道府県知事', '免状は。': '携帯して', '定期講習': '5年以内', '表示の記号': 'ひし形', '電気用品は。': 'PSEなどの表示', '付けることができる': '届出をして', '何V以下': '600V以下', '小出力発電設備': '10kW未満' };
+const LAWANS = { '第二種電気工事士に、定期講習': 'ない', '特定電気用品以外の電気用品に付ける表示の記号': '丸（○）', '住所が変わった': '手続きはいらない', '作業をしてよいのは': '一般用電気工作物', '書換えを申請する先': '交付した都道府県知事', '免状は。': '携帯して', '定期講習': '5年以内', '表示の記号': 'ひし形', '電気用品は。': 'PSEなどの表示', '付けることができる': '届出をして', '何V以下': '600V以下', '小出力発電設備': '10kW未満' };
 for (let k = 0; k < 3000; k++) for (const t of ['license', 'pse', 'kosaku']) {
   const p = LAW[t](); n++; const key = Object.keys(LAWANS).find(x => p.text.includes(x));
   if (!key || !p.choices[p.answer].includes(LAWANS[key]) || new Set(p.choices).size !== 4) fail('law', p);
