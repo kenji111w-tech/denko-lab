@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-11';
-import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-11';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-11';
-import { createBoard } from './board.js?v=2026.12.11-11';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-11';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-11';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-12';
+import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-12';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-12';
+import { createBoard } from './board.js?v=2026.12.11-12';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-12';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-12';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-11';
+const APP_VERSION = '2026.12.11-12';
 const FUTURE = [];
 
 let save = load();
@@ -62,15 +62,16 @@ function rich(text) {
 }
 function wordPop(w) {
   const ov = h('div', { cls: 'overlay', on: { click: (e) => { if (e.target === ov) ov.remove(); } } },
-    h('div', { cls: 'pop' }, h('h3', {}, w[0]), h('p', {}, w[1]), h('button', { cls: 'btn primary', on: { click: () => ov.remove() } }, 'とじる')));
-  document.body.append(ov);
+    h('div', { cls: 'pop', role: 'dialog' }, h('h3', {}, w[0]), h('p', {}, w[1]), h('button', { cls: 'btn primary', on: { click: () => ov.remove() } }, 'とじる')));
+  document.body.append(ov); ov.querySelector('.pop .btn').focus();
 }
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.querySelectorAll('.overlay').forEach(o => o.remove()); });
 // 道具の絵：タップしたときだけ大きく出す
 function picPop(k) {
   const P = PICS[k], box = h('div', { cls: 'pic-big' }); box.innerHTML = P.svg;
   const ov = h('div', { cls: 'overlay', on: { click: (e) => { if (e.target === ov) ov.remove(); } } },
-    h('div', { cls: 'pop' }, h('h3', {}, k), box, h('p', {}, P.note), h('p', { cls: 'small' }, '形をイメージするための絵です。メーカーや製品によって形・色はちがいます。'), h('button', { cls: 'btn primary', on: { click: () => ov.remove() } }, 'とじる')));
-  document.body.append(ov);
+    h('div', { cls: 'pop', role: 'dialog' }, h('h3', {}, k), box, h('p', {}, P.note), h('p', { cls: 'small' }, '形をイメージするための絵です。メーカーや製品によって形・色はちがいます。'), h('button', { cls: 'btn primary', on: { click: () => ov.remove() } }, 'とじる')));
+  document.body.append(ov); const cb = ov.querySelector('.pop .btn'); if (cb) cb.focus();
 }
 const picBtns = (text) => { const ks = picsIn(text); return ks.length ? h('div', { cls: 'pic-row' }, ks.map(k => h('button', { cls: 'pic-btn', on: { click: () => picPop(k) } }, '🖼 ' + k + 'の絵'))) : null; };
 // おぼえる表：絵のある名前の行には、行の終わりに「🖼 絵」ボタン
@@ -90,6 +91,7 @@ function richPics(text) {
   return frag;
 }
 function screen(title, back, ...body) {
+  document.querySelectorAll('.overlay').forEach(o => o.remove()); // 画面を移るとき、ことばの窓を閉じる
   app.innerHTML = '';
   const head = h('header', { cls: 'top' }, back ? h('button', { cls: 'back', 'aria-label': 'もどる', on: { click: back } }, '‹ もどる') : h('span'), h('h1', {}, title), h('span'));
   app.append(head, h('main', {}, ...body));
