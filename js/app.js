@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-14';
-import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-14';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-14';
-import { createBoard } from './board.js?v=2026.12.11-14';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-14';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-14';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-15';
+import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-15';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-15';
+import { createBoard } from './board.js?v=2026.12.11-15';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-15';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-15';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-14';
+const APP_VERSION = '2026.12.11-15';
 const FUTURE = [];
 
 let save = load();
@@ -290,6 +290,7 @@ function mockTest(S, U) {
       h('div', { cls: 'result ' + (pass ? 'ok' : 'ng') }, h('p', { cls: 'score' }, `${score} 点`), h('p', {}, (pass ? '合格ライン（60点）をこえました！' : 'あと少し。まちがえた問題の解説を読んで、もう一度。') + `　時間 ${Math.floor(sec / 60)}分${sec % 60}秒`)),
       ...qs.map((p, k) => h('div', { cls: 'review-q ' + (picks[k] === p.answer ? 'ok' : 'ng') }, h('b', {}, `${k + 1}. ${picks[k] === p.answer ? '○' : '×'}　${TOPIC_NAME[p.topic]}`), h('p', {}, p.text),
         h('p', { cls: 'small' }, `あなた：${LABEL[picks[k]]}（${p.choices[picks[k]]}）　正解：${LABEL[p.answer]}（${p.choices[p.answer]}）`), h('p', { cls: 'small' }, p.explain), ...[picBtns(p.text + ' ' + p.choices.join(' ') + ' ' + p.explain)].filter(Boolean))),
+      okN < N ? h('button', { cls: 'step', on: { click: reviewScreen } }, h('b', {}, '🔁 苦手の復習へ'), h('small', {}, 'まちがえた分野を、まとめて練習できます')) : null,
       h('div', { cls: 'actions' }, h('button', { cls: 'btn', on: { click: home } }, 'もどる'), h('button', { cls: 'btn go', on: { click: () => mockTest(S, U) } }, 'もう一度')));
   }
   timer = setInterval(tick, 1000);
