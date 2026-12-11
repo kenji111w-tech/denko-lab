@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-10';
-import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-10';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-10';
-import { createBoard } from './board.js?v=2026.12.11-10';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-10';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-10';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-11';
+import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-11';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-11';
+import { createBoard } from './board.js?v=2026.12.11-11';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-11';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-11';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-10';
+const APP_VERSION = '2026.12.11-11';
 const FUTURE = [];
 
 let save = load();
@@ -231,7 +231,9 @@ function examChoices(p, onPick) {
   return h('div', { cls: 'choices' }, p.choices.map((c, k) => h('button', { cls: 'btn choice exam-choice', on: { click: (e) => onPick(k, e.currentTarget) } }, h('b', { cls: 'ilabel' }, LABEL[k]), ' ' + c)));
 }
 function examPractice(U, topics, name, stat = { ok: 0, n: 0 }) {
-  const p = examQuestion(topics);
+  let p = examQuestion(topics);
+  for (let t = 0; t < 20 && stat.last && qsig(p) === stat.last; t++) p = examQuestion(topics); // 直前と同じ問題が続かないように
+  stat.last = qsig(p);
   const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
   const next = h('button', { cls: 'btn go', hidden: '', on: { click: () => examPractice(U, topics, name, stat) } }, 'つぎの問題');
   let done = false;
