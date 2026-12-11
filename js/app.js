@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-8';
-import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-8';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-8';
-import { createBoard } from './board.js?v=2026.12.11-8';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-8';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-8';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-9';
+import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-9';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-9';
+import { createBoard } from './board.js?v=2026.12.11-9';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-9';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-9';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-8';
+const APP_VERSION = '2026.12.11-9';
 const FUTURE = [];
 
 let save = load();
@@ -123,7 +123,10 @@ function map() {
   FUTURE.forEach((f, i) => list.append(h('div', { cls: 'chap future' }, h('span', { cls: 'chap-no' }, String(CHAPTERS.length + i + 1)), h('span', { cls: 'chap-t' }, h('b', {}, f[0]), h('small', {}, f[1])), h('span', { cls: 'badge lock' }, 'じゅんび中'))));
   const road = h('button', { cls: 'road-card', on: { click: roadMap } }, h('span', { cls: 'road-icon', 'aria-hidden': 'true' }, '🎓'),
     h('span', { cls: 'chap-t' }, h('b', {}, '電気工事士への道'), h('small', {}, '試験の形式で練習（第二種 → 第一種）。いつでも始められます')), h('span', { cls: 'badge' }, '開く'));
-  screen('章の地図', title, h('p', { cls: 'guide' }, '上から順に進みます。確認テストに合格すると、次の章が開きます。'), list,
+  const nx = CHAPTERS.find(C => isOpen(C.no) && !cs(C.no).passed);
+  const nextCard = nx ? h('button', { cls: 'step next-up', on: { click: () => chapter(nx.no) } }, h('b', {}, `▶ つづき：第${nx.no}章 ${nx.title}`), h('small', {}, cs(nx.no).lesson ? '練習と確認テストへ' : '見てさわるから始めよう'))
+    : h('button', { cls: 'step next-up', on: { click: roadMap } }, h('b', {}, '🎓 全部の章に合格！'), h('small', {}, '電気工事士への道で、試験の練習をしよう'));
+  screen('章の地図', title, nextCard, h('p', { cls: 'guide' }, '上から順に進みます。確認テストに合格すると、次の章が開きます。'), list,
     h('h3', { cls: 'road-h' }, '試験の練習'), h('p', { cls: 'small' }, 'もう勉強している人は、ここから試験の練習ができます。'), road);
 }
 
