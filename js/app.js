@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-18';
-import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-18';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-18';
-import { createBoard } from './board.js?v=2026.12.11-18';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-18';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-18';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-19';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-19';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-19';
+import { createBoard } from './board.js?v=2026.12.11-19';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-19';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-19';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-18';
+const APP_VERSION = '2026.12.11-19';
 const FUTURE = [];
 
 let save = load();
@@ -775,8 +775,11 @@ function test(n) {
   const C = CHAPTERS[n - 1], names = C.test.slice();
   let k = 0, score = 0;
   const rec = []; // ふりかえり用：1問ずつ（問題・正解したか・そのときの説明）
+  const used = new Set(), tsig = (p) => gsig(p) + '|' + (p.text || '') + '|' + p.answer;
   const one = () => {
-    const prob = C.gens[names[k]]();
+    let prob = C.gens[names[k]]();
+    for (let t = 0; t < 20 && used.has(tsig(prob)); t++) prob = C.gens[names[k]](); // 同じ問題が2回出ないように
+    used.add(tsig(prob));
     const view = problemView(n, prob, {
       testMode: true, nextLabel: k + 1 < names.length ? 'つぎの問題' : '結果を見る',
       onNext: () => { k++; if (k < names.length) one(); else end(); },
