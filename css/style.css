@@ -272,3 +272,7 @@ html.big .diag-tools .btn { flex:1 1 auto; }
 
 /* 1文字のことば（輪・黒・白など）も、押せる範囲を横 44px 以上に */
 .term-link::after { left:50% !important; right:auto !important; width:max(calc(100% + 4px), 44px); transform:translate(-50%, -50%) !important; }
+
+/* 章の中の「つぎはここ」（整備の学校と同じ） */
+.step.next { border-color:var(--pri); border-width:3px; background:#eef4fc; }
+.next-tag { display:inline-block; background:var(--pri); color:#fff; font-size:.78rem; font-weight:700; border-radius:999px; padding:2px 10px; margin-bottom:4px; }

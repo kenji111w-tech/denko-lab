@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-15';
-import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-15';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-15';
-import { createBoard } from './board.js?v=2026.12.11-15';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-15';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-15';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-16';
+import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-16';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-16';
+import { createBoard } from './board.js?v=2026.12.11-16';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-16';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-16';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-15';
+const APP_VERSION = '2026.12.11-16';
 const FUTURE = [];
 
 let save = load();
@@ -300,13 +300,17 @@ function mockTest(S, U) {
 
 function chapter(n) {
   const C = CHAPTERS[n - 1], s = cs(n);
+  // つぎにやるところ：見てさわる → 練習（3問正解まで）→ 確認テスト（整備の学校と同じ）
+  const nx = s.passed ? 0 : !s.lesson ? 1 : s.solved < 3 ? 2 : 3;
+  const tag = (k) => k === nx ? h('span', { cls: 'next-tag' }, '▶ つぎはここ') : null;
+  const cl = (k, done) => 'step' + (done ? ' done' : '') + (k === nx ? ' next' : '');
   screen(`第${n}章 ${C.title}`, map,
     h('p', { cls: 'guide' }, C.sub),
-    h('button', { cls: 'step' + (s.lesson ? ' done' : ''), on: { click: () => lesson(n, 0) } }, h('b', {}, '① 見てさわる'), h('small', {}, s.lesson ? '見おわった' : 'まずはここから')),
-    h('button', { cls: 'step', on: { click: () => practice(n, 0, null) } }, h('b', {}, '② 練習'), h('small', {}, `何問でも。いままでに ${s.solved} 問正解`)),
+    h('button', { cls: cl(1, s.lesson), on: { click: () => lesson(n, 0) } }, tag(1), h('b', {}, '① 見てさわる'), h('small', {}, s.lesson ? '見おわった' : 'まずはここから')),
+    h('button', { cls: cl(2, false), on: { click: () => practice(n, 0, null) } }, tag(2), h('b', {}, '② 練習'), h('small', {}, `何問でも。いままでに ${s.solved} 問正解` + (nx === 2 ? '（3問正解でテストへ）' : ''))),
     C.search ? h('button', { cls: 'step house-step', on: { click: () => search('') } }, h('b', {}, '🔍 症状からさがす'), h('small', {}, '「電灯が点かない」などの症状から、どこを見るかがわかる')) : '',
     C.house ? h('button', { cls: 'step house-step', on: { click: () => house() } }, h('b', {}, '★ 家一軒を配線する'), h('small', {}, `4部屋を配線して、家じゅうを点ける（${houseDone()}/4部屋 完成）`)) : '',
-    h('button', { cls: 'step' + (s.passed ? ' done' : ''), on: { click: () => test(n) } }, h('b', {}, '③ 確認テスト'), h('small', {}, s.passed ? `合格（${s.best}/5）` : '5問中4問で合格')));
+    h('button', { cls: cl(3, s.passed), on: { click: () => test(n) } }, tag(3), h('b', {}, '③ 確認テスト'), h('small', {}, s.passed ? `合格（${s.best}/5）` : '5問中4問で合格')));
 }
 
 // ---------- 単線図（お手本）：ボックスから各器具へ1本線で ----------
@@ -756,10 +760,13 @@ function practice(n, i, last) {
   const prob = nextProblem(n, i, last);
   const view = problemView(n, prob, {
     nextLabel: 'つぎの問題', onNext: () => practice(n, i + 1, prob),
-    onResult: (ok) => { if (!ok) return; cs(n).solved++; store(); counter.textContent = `正解した数：${cs(n).solved}`; }
+    onResult: (ok) => { if (!ok) return; cs(n).solved++; store(); counter.textContent = `正解した数：${cs(n).solved}`; showTest(); }
   });
   const counter = h('p', { cls: 'counter' }, `正解した数：${cs(n).solved}`);
-  screen(`第${n}章 練習`, () => chapter(n), counter, ...view);
+  const toTest = h('button', { cls: 'step', hidden: '', on: { click: () => test(n) } }, h('b', {}, '③ 確認テストへ進む'), h('small', {}, '5問中4問で合格。練習はいつでも続けられます'));
+  function showTest() { toTest.hidden = !(cs(n).solved >= 3 && !cs(n).passed); }
+  showTest();
+  screen(`第${n}章 練習`, () => chapter(n), counter, ...view, toTest);
 }
 
 // ---------- 確認テスト ----------
