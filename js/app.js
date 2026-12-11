@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-9';
-import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-9';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-9';
-import { createBoard } from './board.js?v=2026.12.11-9';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-9';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-9';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-10';
+import { CHAPTERS, nextProblem, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-10';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-10';
+import { createBoard } from './board.js?v=2026.12.11-10';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-10';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-10';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-9';
+const APP_VERSION = '2026.12.11-10';
 const FUTURE = [];
 
 let save = load();
@@ -251,14 +251,15 @@ function examPractice(U, topics, name, stat = { ok: 0, n: 0 }) {
     h('div', { cls: 'goal exam-q' }, h('small', {}, TOPIC_NAME[p.topic]), h('p', {}, p.text)), list, fb, h('div', { cls: 'actions' }, h('span'), next));
   window.__cur = { prob: p };
 }
+const qsig = (p) => p.text + '|' + [...p.choices].sort().join('|'); // 問題文と選択肢の組（同じ問題かどうか）
 function mockTest(S, U) {
-  // 全範囲の模試（U.all）は単元を順にまわして、同じ問題文が重ならないように選ぶ
+  // 全範囲の模試（U.all）は単元を順にまわす。どちらも同じ問題文が重ならないように選ぶ
   const N = U.mockN || 10, name = U.all ? '全範囲の模試' : 'ミニ模試', home = () => U.all ? roadMap() : roadUnit(S, U);
   const qs = [];
   for (let k = 0; k < N; k++) {
     let p;
-    if (!U.all) p = examQuestion([U.topics[k % U.topics.length]]);
-    else { const T = U.units[k % U.units.length].topics; for (let t = 0; t < 10; t++) { p = examQuestion([T[Math.floor(Math.random() * T.length)]]); if (!qs.some(x => x.text === p.text)) break; } }
+    if (!U.all) { for (let t = 0; t < 30; t++) { p = examQuestion([t < 10 ? U.topics[k % U.topics.length] : U.topics[Math.floor(Math.random() * U.topics.length)]]); if (!qs.some(x => qsig(x) === qsig(p))) break; } } // ミニ模試も同じ問題が重ならないように（同じ分野で無理なら、同じ単元のほかの分野から）
+    else { const T = U.units[k % U.units.length].topics; for (let t = 0; t < 10; t++) { p = examQuestion([T[Math.floor(Math.random() * T.length)]]); if (!qs.some(x => qsig(x) === qsig(p))) break; } }
     qs.push(p);
   }
   if (U.all) qs.sort(() => Math.random() - 0.5);
