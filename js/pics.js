@@ -210,9 +210,11 @@ export const PICS = {
 // 文の中にある名前（長いものを先に）を見つける。「呼び線挿入器」の中の「呼び線」などは数えない
 // ほかの呼び方（文の中でこの名前が出たら、右の絵を出す）
 const ALIAS = { 'ブレーカー': '配線用遮断器', 'サーマルリレー': '熱動継電器', 'メガー': '絶縁抵抗計', 'アーステスタ': '接地抵抗計', '回路計': 'テスター', 'ほたるスイッチ': '位置表示灯内蔵スイッチ', 'PAS': '区分開閉器（PAS）', '区分開閉器': '区分開閉器（PAS）', 'VCB': '真空遮断器', 'DS（': '断路器', 'SC（': '進相コンデンサ' };
-const KEYS = [...Object.keys(PICS), ...Object.keys(ALIAS)].sort((a, b) => b.length - a.length);
+// 絵とちがう物（名前の一部が同じでも絵を出さない）
+const SKIP = ['高圧検電器'];
+const KEYS = [...Object.keys(PICS), ...Object.keys(ALIAS), ...SKIP].sort((a, b) => b.length - a.length);
 export function picsIn(text) {
   const found = []; let rest = text;
-  for (const k of KEYS) { const at = rest.indexOf(k); if (at < 0) continue; const c = ALIAS[k] || k; const f = found.find(x => x.c === c); if (f) f.at = Math.min(f.at, at); else found.push({ c, at }); rest = rest.split(k).join('□'.repeat(k.length)); }
+  for (const k of KEYS) { const at = rest.indexOf(k); if (at < 0) continue; if (SKIP.includes(k)) { rest = rest.split(k).join('□'.repeat(k.length)); continue; } const c = ALIAS[k] || k; const f = found.find(x => x.c === c); if (f) f.at = Math.min(f.at, at); else found.push({ c, at }); rest = rest.split(k).join('□'.repeat(k.length)); }
   return found.sort((a, b) => a.at - b.at).map(x => x.c);
 }

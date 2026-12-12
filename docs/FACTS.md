@@ -151,3 +151,4 @@
   - 登録電気工事業者は営業所ごとに主任電気工事士（第一種、または第二種で免状取得後3年以上の実務経験）を置く（福島県・愛知県の案内）。一般用電気工作物等の工事では営業所ごとに絶縁抵抗計・接地抵抗計・回路計を備える（愛知県 https://www.pref.aichi.jp/site/denki-subsite/denki-sinkitouroku01.html ）。
   - 軽微な工事（電気工事士法施行令 第1条。資格不要）：600V以下で使用する差込み接続器・ねじ込み接続器・ソケット・ローゼットその他の接続器、またはナイフスイッチ・カットアウトスイッチ・スナップスイッチその他の開閉器に、コード又はキャブタイヤケーブルを接続する工事など（兵庫県「電気工事関係用語集」https://web.pref.hyogo.lg.jp/sr12/pa19_000000021.html ）。
   - 壁に埋め込まれた室内照明用スイッチの交換は軽微な工事から外れているので、電気工事士が必要（経済産業省 電気工事士法 Q&A https://www.meti.go.jp/policy/safety_security/industrial_safety/sangyo/electric/files/kouzi-si-QA201803.pdf の6）。
+  - 電気工事士でなければできない作業の例：電線相互を接続する作業、電線管・線樋・ダクトなどに電線を収める作業など（電気工事士法施行規則 第2条第1項第1号イ・ニ。愛媛県「電気工事士法及び電気工事業法の質疑応答事例」https://www.pref.ehime.jp/uploaded/attachment/74039.pdf 、三重県の抜粋 https://www.pref.mie.lg.jp/common/content/001141456.pdf ）。
