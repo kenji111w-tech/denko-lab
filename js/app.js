@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-45';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-45';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-45';
-import { createBoard } from './board.js?v=2026.12.11-45';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-45';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-45';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-46';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-46';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-46';
+import { createBoard } from './board.js?v=2026.12.11-46';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-46';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-46';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-45';
+const APP_VERSION = '2026.12.11-46';
 const FUTURE = [];
 
 let save = load();
@@ -233,8 +233,12 @@ function examChoices(p, onPick) {
   return h('div', { cls: 'choices' }, p.choices.map((c, k) => h('button', { cls: 'btn choice exam-choice', on: { click: (e) => onPick(k, e.currentTarget) } }, h('b', { cls: 'ilabel' }, LABEL[k]), ' ' + c)));
 }
 function examPractice(U, topics, name, stat = { ok: 0, n: 0 }) {
+  // さいきんの4問と同じ問題は、なるべく出さない（だめなら、直前と同じでなければよい）
+  const rec = (stat.rec ??= []);
   let p = examQuestion(topics);
-  for (let t = 0; t < 20 && stat.last && qsig(p) === stat.last; t++) p = examQuestion(topics); // 直前と同じ問題が続かないように
+  for (let t = 0; t < 30 && rec.includes(qsig(p)); t++) p = examQuestion(topics);
+  for (let t = 0; t < 20 && rec.length && qsig(p) === rec[rec.length - 1]; t++) p = examQuestion(topics);
+  rec.push(qsig(p)); if (rec.length > 4) rec.shift();
   stat.last = qsig(p);
   const fb = h('div', { cls: 'feedback', hidden: '', 'aria-live': 'polite' });
   const next = h('button', { cls: 'btn go', hidden: '', on: { click: () => examPractice(U, topics, name, stat) } }, 'つぎの問題');

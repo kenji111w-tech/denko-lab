@@ -1,4 +1,4 @@
-import { solve, check, continuity, penLit, volts } from './sim.js?v=2026.12.11-45';
+import { solve, check, continuity, penLit, volts } from './sim.js?v=2026.12.11-46';
 // 練習問題を作る（配置は毎回変わる）。各問題には、正しい配線の例（solution）がついている。
 export const SLOTS = [[100, 60], [262, 60], [100, 185], [262, 185], [100, 310], [262, 310], [100, 435], [262, 435]];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -644,7 +644,14 @@ export const CHAPTERS = [
 export function nextProblem(ch, i, last) {
   const C = CHAPTERS[ch - 1], name = C.practice[i % C.practice.length];
   const same = (a, b) => sig(a) === sig(b) && (a.text || '') === (b.text || '') && String(a.answer) === String(b.answer); // 故障さがしは、症状の文と原因（答え）も見る
-  for (let k = 0; k < 20; k++) { const p = C.gens[name](); if (!last || !same(p, last)) return p; }
-  return C.gens[name]();
+  // さいきんの4問と同じ問題は、なるべく出さない（だめなら、1つ前と同じでなければよい）
+  const key = p => sig(p) + '|' + (p.text || '') + '|' + String(p.answer), rec = (RECENT[ch] ??= []);
+  let p = null;
+  for (let k = 0; k < 30 && !p; k++) { const q = C.gens[name](); if (!rec.includes(key(q))) p = q; }
+  for (let k = 0; k < 20 && !p; k++) { const q = C.gens[name](); if (!last || !same(q, last)) p = q; }
+  if (!p) p = C.gens[name]();
+  rec.push(key(p)); if (rec.length > 4) rec.shift();
+  return p;
 }
+const RECENT = {};
 export const sig = p => p.title + '|' + p.parts.map(q => q.id + q.x + ',' + q.y).join(';') + '|' + p.wires.map(w => w.a + w.b).join(';');
