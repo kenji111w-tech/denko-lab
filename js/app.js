@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-27';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-27';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-27';
-import { createBoard } from './board.js?v=2026.12.11-27';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-27';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-27';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-28';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-28';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-28';
+import { createBoard } from './board.js?v=2026.12.11-28';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-28';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-28';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-27';
+const APP_VERSION = '2026.12.11-28';
 const FUTURE = [];
 
 let save = load();
@@ -783,7 +783,7 @@ function test(n) {
     const view = problemView(n, prob, {
       testMode: true, nextLabel: k + 1 < names.length ? 'つぎの問題' : '結果を見る',
       onNext: () => { k++; if (k < names.length) one(); else end(); },
-      onResult: (ok, first) => { if (ok && first) score++; setTimeout(() => { const fb = document.querySelector('.feedback'); rec.push({ prob, ok: ok && first, text: fb ? fb.innerText.replace(/テストなので、この問題はここまで。練習でもう一度ためそう。/, '').trim() : '' }); }, 0); }
+      onResult: (ok, first) => { if (ok && first) score++; setTimeout(() => { const fb = document.querySelector('.feedback'); rec.push({ prob, ok: ok && first, text: fb ? fb.innerText.replace(/テストなので、この問題はここまで。練習でもう一度ためそう。/, '').replace(/\n{2,}/g, '\n').trim() : '' }); }, 0); }
     });
     screen(`第${n}章 確認テスト ${k + 1}/${names.length}`, () => chapter(n), h('p', { cls: 'counter' }, '確かめるのは1回だけ。ヒントはありません。'), ...view);
   };
