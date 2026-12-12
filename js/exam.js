@@ -168,7 +168,7 @@ const DESIGN = {
     const others = [Math.floor(BASE_I[d] * 0.7), Math.floor(BASE_I[d] * 0.63), Math.floor(BASE_I[d] * 0.56), BASE_I[d], Math.floor(BASE_I[d] * k * 0.7)].filter(x => x !== A);
     const c = choices4(A, others, '');
     return q({ topic: 'allow', text: `金属管による低圧屋内配線工事で、管内に直径 ${d} mm の600Vビニル絶縁電線（軟銅線）${n} 本を収めた。電線1本あたりの許容電流 [A] は。ただし、周囲温度は30℃以下、電流減少係数は ${k.toFixed(2)} とする。`, ...c,
-      explain: `直径 ${d} mm の許容電流は ${BASE_I[d]} A（1.6 mm 27 A・2.0 mm 35 A・2.6 mm 48 A をおぼえる）。管に入れると熱がこもるので、係数をかける：${BASE_I[d]} × ${k.toFixed(2)} ＝ ${r2(BASE_I[d] * k)} → ${A} A。` });
+      explain: `直径 ${d} mm の許容電流は ${BASE_I[d]} A（1.6 mm 27 A・2.0 mm 35 A・2.6 mm 48 A をおぼえる）。管に入れたら、問題に書いてある電流減少係数をかける：${BASE_I[d]} × ${k.toFixed(2)} ＝ ${r2(BASE_I[d] * k)} → ${A} A。` });
   },
   branch() {
     const [b, wire, out] = pick(BRANCH), ask = Math.random() < 0.5 ? 'wire' : 'out';
@@ -417,7 +417,7 @@ function kekkanQ(t) {
     return q({ topic: t, text: '技能試験の作品で、欠陥にならないものは。（ほかの3つは欠陥）', choices: ch, answer: ch.indexOf(row[1]), explain: `欠陥にならないのは「${row[1]}」。ほかは、試験センターの欠陥の判断基準にあたります。` });
   }
   const ch = shuffle([row[0], ...shuffle(KOK).slice(0, 3)]);
-  return q({ topic: t, text: '技能試験の作品で、欠陥になるものは。（ほかの3つは欠陥ではない）', choices: ch, answer: ch.indexOf(row[0]), explain: `欠陥になるのは「${row[0]}」（${KEKKAN_NAME[t]}）。欠陥が1つでもあると不合格です。` });
+  return q({ topic: t, text: '技能試験の作品で、欠陥になるものは。（ほかの3つは欠陥ではない）', choices: ch, answer: ch.indexOf(row[0]), explain: `欠陥になるのは「${row[0]}」（${KEKKAN_NAME[t]}）。試験センターの欠陥の判断基準にあたります。` });
 }
 const KEKKANQ = { ksleeve: () => kekkanQ('ksleeve'), kconn: () => kekkanQ('kconn'), kterm: () => kekkanQ('kterm'), kcable: () => kekkanQ('kcable') };
 
@@ -523,7 +523,7 @@ const LAW = {
       () => lawQ('pse', '電気工事士が電気工事に使う電線や配線器具などの電気用品は。', 'PSEなどの表示が付いたものでなければ使ってはならない', ['表示がなくても、安ければ使ってよい', '外国製なら表示はいらない', '自分で作った物なら使ってよい'],
         '電気工事士は、電気用品安全法の表示（PSEマーク）が付いていない電気用品を、電気工作物の設置や変更の工事に使ってはなりません（電気工事士法 第4条第6項）。PSEマークのない電気用品は販売も禁止です。'),
       () => lawQ('pse', '電気用品安全法の PSE マークを電気用品に付けることができるのは。', '届出をして、法律の義務を果たした製造・輸入事業者', ['電気工事士', '電気用品を買った人', '電力会社'],
-        'PSEマークは、法律の義務（基準に合っているかの確認や検査）を果たした届出事業者が付けます。国が認証するしくみではありません（経済産業省）。'),
+        'PSEマークは、法律の義務（基準に合っているかの確認や検査）を果たした届出事業者が付けます（経済産業省）。'),
       () => lawQ('pse', 'PSEマークが付いていない電気用品を、店で売ることは。', '禁止されている', ['安ければ売ってよい', '中古品なら売ってよい', '電気工事士なら売ってよい'],
         '電気用品安全法の表示（PSEマーク）のない電気用品は、販売が禁止されています（関東・関西経済産業局）。電気工事士も、表示のない電気用品を工事に使ってはなりません。')
     ])();
