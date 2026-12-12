@@ -1,6 +1,6 @@
 // 体験ページ（見てさわる）と、ことば（用語集）
-import { staticGroups, check } from './sim.js?v=2026.12.11-39';
-import { box3Solution, PANEL, panelParts, roomProb } from './gen.js?v=2026.12.11-39';
+import { staticGroups, check } from './sim.js?v=2026.12.11-40';
+import { box3Solution, PANEL, panelParts, roomProb } from './gen.js?v=2026.12.11-40';
 const fx = (a, b, color) => ({ id: 'f' + a + b, a, b, color, fixed: true });
 const mv = (a, b, color) => ({ id: 'm' + a + b, a, b, color });
 
@@ -48,11 +48,11 @@ export const LESSONS = {
       parts: [{ id: 'A', type: 'ac', x: 180, y: 70 }, { id: 'O1', type: 'outlet', x: 180, y: 270, name: 'コンセント' }], wires: [fx('A.L', 'O1.L', 'k'), fx('A.N', 'O1.W', 'w')], showLive: true },
     { text: 'スイッチは【黒の側】に入れます。スイッチから電灯へ行く線を【帰り線】といいます。スイッチを入れてみよう。赤い点は「電気が来ている所」です。',
       parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチ（イ）' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯（イ）' }],
-      wires: [fx('A.L', 's1.a', 'k'), fx('s1.b', 'R1.C', 'r'), fx('A.N', 'R1.W', 'w')], showLive: true, goal: (r) => r.lit.R1, done: '点いた！ スイッチを切ると、電灯には電気が来なくなります（赤い点が消える）。だから電球を替えるときも安全です。' },
+      wires: [fx('A.L', 's1.a', 'k'), fx('s1.b', 'R1.C', 'r'), fx('A.N', 'R1.W', 'w')], showLive: true, goal: (r) => r.lit.R1, done: '点いた！ スイッチを切ると、電灯には電気が来なくなります（赤い点が消える）。' },
     { text: 'もし、スイッチを【白の側】に入れると…。スイッチが「切」なのに、電灯に赤い点（電気が来ている）がついています。電球を替えるときに感電するおそれがあります。',
       parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチ（イ）' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯（イ）' }],
       wires: [fx('A.N', 's1.a', 'w'), fx('s1.b', 'R1.W', 'r'), fx('A.L', 'R1.C', 'k')], showLive: true },
-    { text: '電灯の【受金】（電球の口金にふれる、ねじの金具）の端子「W」には、白をつなぎます。ここが白なら、電球を替えるとき金具にさわっても電気が来ていません。もう1つの端子は、電球の底のまん中にふれる金具につながる【中心側】。ここには、スイッチから来る帰り線をつなぎます。',
+    { text: '電灯の【受金】（電球の口金にふれる、ねじの金具）の端子「W」には、決まりで白をつなぎます。もう1つの端子は、電球の底のまん中にふれる金具につながる【中心側】。ここには、スイッチから来る帰り線をつなぎます。',
       parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチ（イ）' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯（イ）' }],
       wires: [fx('A.L', 's1.a', 'k'), fx('s1.b', 'R1.C', 'r'), fx('A.N', 'R1.W', 'w')], showLive: true },
     { text: 'まとめ（家の電気の決まり）\n① スイッチは黒の側に入れる\n② 電灯の受金（W）とコンセントのWには白。電灯の中心側には帰り線\n③ 白い電線は、もどる側にだけ使う（このアプリの約束。迷わないため）\n④ 黒と白を直接つなぐとショート（ブレーカーが落ちる）', summary: true }
@@ -175,7 +175,7 @@ LESSONS[8] = [
 
 // ---------- 第9章 故障診断 ----------
 LESSONS[9] = [
-  { text: '故障診断の進め方\n① 話を聞く：いつから、何をしたら、どこが\n② 見る：ブレーカー、ほかの器具は使えるか\n③ 測る：電源の側から順に、どこまで電気が来ているか\n④ 原因を決めて、直す（必ず電源を切って、検電器で確かめてから）\n当てずっぽうで部品を替えるより、測って決めるほうが早くて確かです。', summary: true },
+  { text: '故障診断の進め方\n① 話を聞く：いつから、何をしたら、どこが\n② 見る：ブレーカー、ほかの器具は使えるか\n③ 測る：電源の側から順に、どこまで電気が来ているか\n④ 原因を決めて、直す（必ず電源を切って、検電器で確かめてから）\n当てずっぽうで部品を替えるより、測って決めると、原因をしぼりこみやすくなります。', summary: true },
   { text: 'やってみよう。「スイッチを入れても電灯が点かない。コンセントは使える」。コンセントが使えるので、ブレーカーは大丈夫。スイッチを「入」にして、電灯のWと中心側の間の電圧を、テスターで測ろう。',
     parts: [{ id: 'A', type: 'ac', x: 80, y: 98, hideTerms: true }, { id: 'B1', type: 'brk', name: '回路1', x: 290, y: 100, on: true },
       { id: 'R1', type: 'lamp', x: 100, y: 245, name: '電灯', dead: true, hideDead: true }, { id: 's1', type: 'switch', x: 100, y: 370, name: 'スイッチ' }, { id: 'O1', type: 'outlet', x: 262, y: 300, name: 'コンセント' }],
