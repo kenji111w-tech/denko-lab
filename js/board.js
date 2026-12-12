@@ -1,5 +1,5 @@
 // 盤面（配線する所）の表示と操作
-import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js?v=2026.12.11-43';
+import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js?v=2026.12.11-44';
 
 const NS = 'http://www.w3.org/2000/svg';
 const VW = 360;
@@ -227,6 +227,16 @@ export function createBoard(host, prob, opt = {}) {
   // ---------- 操作 ----------
   const toSvg = (e) => { const b = svg.getBoundingClientRect(); return [(e.clientX - b.left) / b.width * VW, (e.clientY - b.top) / b.height * VH]; };
   const nearTerm = ([x, y]) => { let best = null, bd = 30; allTerms().forEach(t => { const [tx, ty] = tpos(t); const d = Math.hypot(tx - x, ty - y); if (d < bd) { bd = d; best = t; } }); return best; };
+  // 押した点にいちばん近い線（24 以内）。線が近くに並ぶ所でも、ねらった線をえらぶ
+  const nearWire = ([x, y]) => {
+    let best = null, bd = 24;
+    svg.querySelectorAll('[data-wire]').forEach(g => {
+      const pth = g.querySelector('.w-core'); if (!pth || !pth.getTotalLength) return;
+      const L = pth.getTotalLength();
+      for (let s = 0; s <= L; s += 4) { const q = pth.getPointAtLength(s), dd = Math.hypot(q.x - x, q.y - y); if (dd < bd) { bd = dd; best = g; } }
+    });
+    return best;
+  };
   let down = null, rubber = null;
   svg.addEventListener('pointerdown', e => {
     const probing = opt.probe && opt.probe();
@@ -254,7 +264,7 @@ export function createBoard(host, prob, opt = {}) {
       if (!st.sel) st.sel = d.t; else if (st.sel === d.t) st.sel = null; else { addWire(st.sel, d.t); st.sel = null; }
       render(); emit(); return;
     }
-    const wEl = d.target.closest && d.target.closest('[data-wire]');
+    const wEl = nearWire(p) || (d.target.closest && d.target.closest('[data-wire]'));
     if (wEl && st.editable) { const w = st.wires.find(x => x.id === wEl.dataset.wire); if (w && !w.fixed) { st.selWire = st.selWire === w.id ? null : w.id; st.sel = null; render(); emit(); return; } }
     const pEl = d.target.closest && d.target.closest('[data-part]');
     if (pEl) { const pt = st.parts.find(q => q.id === pEl.dataset.part); if (PARTS[pt.type].sw && !st.locked) { pt.on = !pt.on; pt.trip = false; st.marks = null; render(); emit(); if (opt.onSwitch) opt.onSwitch(pt); return; } }
