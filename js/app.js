@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-23';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-23';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-23';
-import { createBoard } from './board.js?v=2026.12.11-23';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-23';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-23';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-24';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-24';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-24';
+import { createBoard } from './board.js?v=2026.12.11-24';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-24';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-24';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-23';
+const APP_VERSION = '2026.12.11-24';
 const FUTURE = [];
 
 let save = load();
@@ -523,7 +523,7 @@ function search(q) {
     const hits = v ? searchSymptoms(v) : SYMPTOMS;
     // 危ないサイン（焦げ・煙・火花・熱い・感電など）は、練習より先に安全の案内を出す
     if (v && DANGER.some(w => kana(v).includes(kana(w)))) res.append(h('div', { cls: 'feedback ng danger-note' }, h('b', {}, '⚠ 危ないサインです'),
-      h('p', {}, '焦げたにおい・煙・火花・コンセントや器具が熱い・さわるとビリッとする、などは火事や感電のおそれがあります。その器具を使うのをやめ、できればブレーカーを切って、電気工事店や電力会社などに相談しましょう。自分で分解したり直したりしないでください。'),
+      h('p', {}, '焦げたにおい・煙・火花・コンセントや器具が熱い・さわるとビリッとする、などは火事や感電のおそれがあります。すぐに使うのをやめ、差込プラグを抜いて、専門の業者（電気工事店など）に点検してもらいましょう。自分で分解したり直したりしないでください（素人の修理で発火した例があります）。'),
       h('p', { cls: 'small' }, 'このアプリの症状さがしは、練習用です。')));
     if (v && !hits.length) res.append(h('p', { cls: 'guide' }, '見つかりませんでした。ことばを変えてみよう（例：「電灯 つかない」「コンセント 使えない」「ブレーカー 落ちる」）。下は登録している症状の全部です。'));
     (hits.length ? hits : SYMPTOMS).forEach(sy => res.append(h('div', { cls: 'sym' }, h('b', {}, sy.title),
@@ -736,7 +736,7 @@ function ngText(pr, prob, bd) {
     case 'notoggle': return swDesc(bd, pr.sw) + `${swName(bd, pr.swk)}を切りかえても、${pName(bd, pr.pid)}が変わりません。3路スイッチの「0」に電源か電灯への線、「1」と「3」に渡り線がつながっているかな。`;
     case 'notmine': return swDesc(bd, pr.sw) + `${swName(bd, pr.swk)}を切りかえると、${pName(bd, pr.pid)}まで点いたり消えたりします。${swName(bd, pr.swk)}は${pName(bd, pr.pid)}とは関係ないはずです。`;
     case 'swOnWhite': return 'スイッチが白（もどる側）に入っています。電灯は点いたり消えたりしますが、スイッチを切っても電灯まで電気が来ています（赤く光る線）。スイッチは黒の側に入れます。';
-    case 'lampW': return '電灯の受金側（W）に白がつながっていません。受金は電球をねじこむ金具なので、白（もどる側）をつなぎます。電灯のWには電源の白から来る線を、中心側にはスイッチからの帰り線をつなごう。';
+    case 'lampW': return '電灯の受金側（W）に白がつながっていません。決まりで、受金には白（もどる側）をつなぎます。電灯のWには電源の白から来る線を、中心側にはスイッチからの帰り線をつなごう。';
     case 'outletW': return 'コンセントのWに白がつながっていません。Wは「白をつなぐ」印です。';
     case 'whiteMisuse': return '白い電線を、電気を送る側（黒の側）や帰り線に使っています。白は「もどる側」の目じるしです。このアプリでは、見まちがえないように白はもどる側だけに使います。線を選んで、色ボタンで色を変えよう。';
     case 'needWhite': return 'もどる側（電源の白につながる線）は、白い電線にします。赤く光っている線をタップして選び、色ボタンの「白」を押すと色が変わります。';
@@ -746,9 +746,9 @@ function ngText(pr, prob, bd) {
   return 'もう一度見直そう。';
 }
 function okText(prob) {
-  if (prob.box && Object.values(prob.goal).some(e => e.includes('x:'))) return '単線図のとおり、ボックスの中でつなげました。白→黒→渡り線→帰り線の順に引くと迷いません。';
+  if (prob.box && Object.values(prob.goal).some(e => e.includes('x:'))) return '単線図のとおり、ボックスの中でつなげました。白→黒→渡り線→帰り線の順に引くと迷いにくくなります。';
   if (Object.values(prob.goal).some(e => e.includes('x:'))) return 'どちらの3路スイッチでも、点く・消えるが入れかわります。電源→3路の0→渡り線（1と3）→もう1つの3路の0→電灯、の道です。';
-  if (prob.box) return '単線図のとおり、ボックスの中でつなげました。白→黒→帰り線の順に引くと迷いません。';
+  if (prob.box) return '単線図のとおり、ボックスの中でつなげました。白→黒→帰り線の順に引くと迷いにくくなります。';
   if (prob.panel) return '決まりどおりです。その回路のブレーカーを「切」にすると、その部屋だけ電気が止まります。ブレーカーをタップして確かめてみよう。';
   if (prob.rules) return '決まりどおりです。黒でスイッチへ、スイッチから帰り線、白でもどる。';
   if (Object.values(prob.goal).some(e => e.includes('&&'))) return '1本道（直列）なので、両方「入」のときだけ輪がつながります。';
