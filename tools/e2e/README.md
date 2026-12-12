@@ -9,3 +9,4 @@
 - `python3 tools/e2e/drev.py big` / `normal` … 文字大きい／ふつうで、全画面にはみ出し・undefined・エラーがないか（数分かかる）
 
 章や単元をふやしたら、各スクリプトの章の数（range(1,10) など）と保存データの章の配列を直す。
+- `python3 tools/e2e/tap44.py [しぼりこみ]` … 押せる所が44px未満のものを出す（pic-btn sm・hswb・ことばのリンクは ::after で44pxあるので除く）
