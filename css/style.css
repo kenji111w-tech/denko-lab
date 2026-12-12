@@ -268,7 +268,7 @@ html.big .diag-tools .btn { flex:1 1 auto; }
 /* 横向きのスマホ：カメラの切り欠き（左右）に文字やボタンが隠れないように */
 #app { padding-left:env(safe-area-inset-left); padding-right:env(safe-area-inset-right); }
 .overlay { padding:max(20px, env(safe-area-inset-top)) max(20px, env(safe-area-inset-right)) max(20px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left)); }
-.step.next-up { background:#1f3a5f; border-color:#1f3a5f; color:#fff; } .step.next-up small { color:#d8e3f0; }
+.step.next-up { background:#1f3a5f; border-color:#1f3a5f; color:#fff; } .step.next-up small { color:#d8e3f0; } .step.next-up .next-label { display:block; font-size:.85em; font-weight:700; color:#ffd27a; margin-bottom:2px; }
 
 /* 1文字のことば（輪・黒・白など）も、押せる範囲を横 44px 以上に */
 .term-link::after { left:50% !important; right:auto !important; width:max(calc(100% + 4px), 44px); transform:translate(-50%, -50%) !important; }
