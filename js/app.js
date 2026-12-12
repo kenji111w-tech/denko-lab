@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-44';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-44';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-44';
-import { createBoard } from './board.js?v=2026.12.11-44';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-44';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-44';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-45';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-45';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-45';
+import { createBoard } from './board.js?v=2026.12.11-45';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-45';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-45';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-44';
+const APP_VERSION = '2026.12.11-45';
 const FUTURE = [];
 
 let save = load();
@@ -509,10 +509,11 @@ export function searchSymptoms(q) {
   if (!toks.length) return [];
   return SYMPTOMS.map(sy => {
     const ws = [...sy.words, sy.title].map(kana);
-    let sc = 0;
-    toks.forEach(t => ws.forEach(w => { if (w.length >= 2 && t.includes(w)) sc += w.length; else if (t.length >= 2 && w.includes(t)) sc += t.length; }));
-    return { sy, sc };
-  }).filter(x => x.sc > 0).sort((a, b) => b.sc - a.sc).map(x => x.sy);
+    // 入れたことばのうち、いくつに当たったか（hit）を先に、つぎに当たりの長さ（sc）でならべる（整備の学校と同じ）
+    let sc = 0, hit = 0;
+    toks.forEach(t => { let h = 0; ws.forEach(w => { if (w.length >= 2 && t.includes(w)) { sc += w.length; h = 1; } else if (t.length >= 2 && w.includes(t)) { sc += t.length; h = 1; } }); hit += h; });
+    return { sy, sc, hit };
+  }).filter(x => x.sc > 0).sort((a, b) => b.hit - a.hit || b.sc - a.sc).map(x => x.sy);
 }
 const DANGER = ['焦げ', 'こげ', '煙', 'けむり', '火花', 'バチバチ', '燃え', 'もえ', '熱い', 'あつい', '熱く', '溶け', '感電', 'ビリビリ', 'ビリッ', 'しびれ', '漏電', 'ろうでん', '発火', '火事'];
 function search(q) {
