@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-30';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-30';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-30';
-import { createBoard } from './board.js?v=2026.12.11-30';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-30';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-30';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-31';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-31';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-31';
+import { createBoard } from './board.js?v=2026.12.11-31';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-31';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-31';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-30';
+const APP_VERSION = '2026.12.11-31';
 const FUTURE = [];
 
 let save = load();
@@ -818,7 +818,7 @@ const WORD_GROUPS = [['第1〜2章　電気の輪とスイッチ', ['輪（回�
   ['第4〜5章　部屋の配線と3路スイッチ', ['ジョイントボックス', '単線図', '複線図', '3路スイッチ', '渡り線', '4路スイッチ']],
   ['第6〜7章　分電盤と家一軒', ['分電盤', '主幹', 'ブレーカー', '漏電遮断器', '回路', '電流（A）', '電力（W）']],
   ['第8〜9章　測る道具と故障診断', ['電圧（V）', '検電器', 'テスター', '導通', '故障診断', '🔍症状からさがす']],
-  ['電気工事士への道', ['電気工事士', '一般用電気工作物', 'リングスリーブ', '差込形コネクタ', '許容電流', '電圧降下', '絶縁抵抗', '接地工事', 'PSEマーク', '自己保持']]];
+  ['電気工事士への道', ['電気工事士', '一般用電気工作物', 'リングスリーブ', '差込形コネクタ', '許容電流', '電圧降下', '絶縁抵抗', '接地工事', 'PSEマーク', '電気工事業', '主任電気工事士', '軽微な工事', '自己保持']]];
 function words() {
   const input = h('input', { type: 'search', cls: 'search-in', placeholder: '例：ショート、白、ブレーカー', 'aria-label': 'ことばをさがす' });
   const list = h('div', {});
