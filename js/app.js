@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-47';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-47';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-47';
-import { createBoard } from './board.js?v=2026.12.11-47';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-47';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-47';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-48';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-48';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-48';
+import { createBoard } from './board.js?v=2026.12.11-48';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-48';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-48';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-47';
+const APP_VERSION = '2026.12.11-48';
 const FUTURE = [];
 
 let save = load();
@@ -107,9 +107,11 @@ function title() {
     h('h1', {}, '電気の学校'),
     h('p', { cls: 'lead' }, 'いちばん小さな「電気の輪」から、家一軒の配線まで。さわって学ぶ配線の練習アプリ。'),
     h('button', { cls: 'btn primary big', on: { click: map } }, started ? 'つづきから' : 'はじめる'),
+    h('button', { cls: 'btn', on: { click: () => search('', title) } }, '🔍 症状からさがす'),
     h('button', { cls: 'btn', on: { click: words } }, 'ことば（用語）'),
+    h('button', { cls: 'btn', on: { click: () => roadMap(title) } }, '🎓 電気工事士への道'),
     h('button', { cls: 'btn', on: { click: () => { save.big = !save.big; store(); applySize(); title(); } } }, '文字の大きさ：' + (save.big ? '大きい' : 'ふつう')),
-    h('p', { cls: 'note' }, '非公式の学習アプリです。実際の電気工事は、電気工事士の資格が必要です。'),
+    h('p', { cls: 'note' }, 'これは個人が作った学習用のアプリです。試験を行う団体やメーカーとは関係ありません。実際の電気工事は、電気工事士の資格が必要です。'),
     h('p', { cls: 'note ver' }, '版 ' + APP_VERSION + '（新しい版にならないときは、ページを読みこみ直してください）')));
 }
 
@@ -123,11 +125,11 @@ function map() {
       h('span', { cls: 'chap-no' }, String(C.no)), h('span', { cls: 'chap-t' }, h('b', {}, C.title), h('small', {}, C.sub)), badge));
   });
   FUTURE.forEach((f, i) => list.append(h('div', { cls: 'chap future' }, h('span', { cls: 'chap-no' }, String(CHAPTERS.length + i + 1)), h('span', { cls: 'chap-t' }, h('b', {}, f[0]), h('small', {}, f[1])), h('span', { cls: 'badge lock' }, 'じゅんび中'))));
-  const road = h('button', { cls: 'road-card', on: { click: roadMap } }, h('span', { cls: 'road-icon', 'aria-hidden': 'true' }, '🎓'),
+  const road = h('button', { cls: 'road-card', on: { click: () => roadMap(map) } }, h('span', { cls: 'road-icon', 'aria-hidden': 'true' }, '🎓'),
     h('span', { cls: 'chap-t' }, h('b', {}, '電気工事士への道'), h('small', {}, '試験の形式で練習（第二種 → 第一種）。いつでも始められます')), h('span', { cls: 'badge' }, '開く'));
   const nx = CHAPTERS.find(C => isOpen(C.no) && !cs(C.no).passed);
   const nextCard = nx ? h('button', { cls: 'step next-up', on: { click: () => chapter(nx.no) } }, h('span', { cls: 'next-label' }, '▶ つづき'), h('b', {}, `第${nx.no}章 ${nx.title}`), h('small', {}, cs(nx.no).lesson ? '練習と確認テストへ' : '見てさわるから始めよう'))
-    : h('button', { cls: 'step next-up', on: { click: roadMap } }, h('b', {}, '🎓 全部の章に合格！'), h('small', {}, '電気工事士への道で、試験の練習をしよう'));
+    : h('button', { cls: 'step next-up', on: { click: () => roadMap(map) } }, h('b', {}, '🎓 全部の章に合格！'), h('small', {}, '電気工事士への道で、試験の練習をしよう'));
   screen('章の地図', title, nextCard, h('p', { cls: 'guide' }, '上から順に進みます。確認テストに合格すると、次の章が開きます。'), list,
     h('h3', { cls: 'road-h' }, '試験の練習'), h('p', { cls: 'small' }, 'もう勉強している人は、ここから試験の練習ができます。'), road);
 }
@@ -154,7 +156,10 @@ function reviewScreen() {
         h('span', { cls: 'chap-t' }, h('b', {}, TOPIC_NAME[w.t]), h('small', {}, where(w.t))), h('span', { cls: 'badge' }, w.a.map(x => x ? '○' : '×').join(''))))]
       : [h('div', { cls: 'result ok' }, h('p', {}, 'いま、苦手な分野はありません。'), h('p', { cls: 'small' }, '練習や模試でまちがえると、その分野がここに出ます。'))]));
 }
-function roadMap() {
+// もどり先：最初の画面から来たら最初の画面、章の地図から来たら地図。下の画面から戻ったときは前のまま
+let roadBack = map;
+function roadMap(back) {
+  if (typeof back === 'function') roadBack = back;
   const W = weakTopics();
   const body = [h('p', { cls: 'guide' }, '電気の学校とは別に、いつでも使えます。試験と同じ「イ・ロ・ハ・ニ」の4つから選ぶ形で練習します。'),
     h('button', { cls: 'chap unit review-card', on: { click: reviewScreen } }, h('span', { cls: 'chap-t' }, h('b', {}, '🔁 苦手の復習'), h('small', {}, W.length ? `最近まちがえた分野が ${W.length} つあります` : '練習や模試でまちがえた分野が、ここにたまります')),
@@ -176,7 +181,7 @@ function roadMap() {
         h('span', { cls: 'badge' + (best >= 60 ? ' ok' : '') }, best != null ? `${best}点` : 'はじめる')));
     }
   });
-  screen('🎓 電気工事士への道', map, ...body);
+  screen('🎓 電気工事士への道', roadBack, ...body);
 }
 // おぼえる表。長い表は、下まで読んだ所にも「閉じる」をつける（上までもどらなくてよい）
 function memoBox(label, body, len, open) {
@@ -312,7 +317,7 @@ function chapter(n) {
     h('p', { cls: 'guide' }, C.sub),
     h('button', { cls: cl(1, s.lesson), on: { click: () => lesson(n, 0) } }, tag(1), h('b', {}, '① 見てさわる'), h('small', {}, s.lesson ? '見おわった' : 'まずはここから')),
     h('button', { cls: cl(2, false), on: { click: () => practice(n, 0, null) } }, tag(2), h('b', {}, '② 練習'), h('small', {}, `何問でも。いままでに ${s.solved} 問正解` + (nx === 2 ? '（3問正解でテストへ）' : ''))),
-    C.search ? h('button', { cls: 'step house-step', on: { click: () => search('') } }, h('b', {}, '🔍 症状からさがす'), h('small', {}, '「電灯が点かない」などの症状から、どこを見るかがわかる')) : '',
+    C.search ? h('button', { cls: 'step house-step', on: { click: () => search('', () => chapter(9)) } }, h('b', {}, '🔍 症状からさがす'), h('small', {}, '「電灯が点かない」などの症状から、どこを見るかがわかる')) : '',
     C.house ? h('button', { cls: 'step house-step', on: { click: () => house() } }, h('b', {}, '★ 家一軒を配線する'), h('small', {}, `4部屋を配線して、家じゅうを点ける（${houseDone()}/4部屋 完成）`)) : '',
     h('button', { cls: cl(3, s.passed), on: { click: () => test(n) } }, tag(3), h('b', {}, '③ 確認テスト'), h('small', {}, s.passed ? `合格（${s.best}/5）` : '5問中4問で合格')));
 }
@@ -520,7 +525,10 @@ export function searchSymptoms(q) {
   }).filter(x => x.sc > 0).sort((a, b) => b.hit - a.hit || b.sc - a.sc).map(x => x.sy);
 }
 const DANGER = ['焦げ', 'こげ', '煙', 'けむり', '火花', 'バチバチ', '燃え', 'もえ', '熱い', 'あつい', '熱く', '溶け', '感電', 'ビリビリ', 'ビリッ', 'しびれ', '漏電', 'ろうでん', '発火', '火事'];
-function search(q) {
+// もどり先：第9章から来たら第9章、最初の画面から来たら最初の画面。練習から戻ったときは前のまま
+let searchBack = () => chapter(9);
+function search(q, back) {
+  if (typeof back === 'function') searchBack = back;
   const input = h('input', { type: 'search', cls: 'search-in', placeholder: '例：電灯がつかない', 'aria-label': '症状を入れる', value: q });
   const res = h('div', { cls: 'search-res' });
   const run = () => {
@@ -538,7 +546,7 @@ function search(q) {
   };
   input.addEventListener('input', run);
   const chips = h('div', { cls: 'search-ex' }, ['電灯 つかない', 'コンセント 使えない', 'ブレーカー 落ちた', 'スイッチ切っても 検電器 光る', '階段 片方'].map(t => h('button', { cls: 'chip', on: { click: () => { input.value = t; run(); } } }, t)));
-  screen('🔍 症状からさがす', () => chapter(9), h('p', { cls: 'guide' }, '困っていることを、ふつうのことばで入れてみよう。近い症状と、調べる順番が出ます。'), h('div', { cls: 'search-box' }, h('span', { 'aria-hidden': 'true' }, '🔍'), input), chips, res);
+  screen('🔍 症状からさがす', searchBack, h('p', { cls: 'guide' }, '困っていることを、ふつうのことばで入れてみよう。近い症状と、調べる順番が出ます。'), h('div', { cls: 'search-box' }, h('span', { 'aria-hidden': 'true' }, '🔍'), input), chips, res);
   run();
 }
 function symPractice(sy, q) {
