@@ -130,7 +130,7 @@ main { padding:12px 14px; }
 .jb-body { fill:rgba(255,255,255,.55); stroke:#8a96a3; stroke-width:2.5; stroke-dasharray:7 6; }
 .tansen { margin:10px 0 0; background:#fff; border:2px solid var(--line); border-radius:14px; padding:6px 10px 4px; }
 .tansen figcaption { font-size:.8rem; color:var(--sub); font-weight:700; }
-.tansen-svg { display:block; width:50%; margin:0 auto; }
+.tansen-svg { display:block; width:72%; max-width:300px; margin:0 auto; }
 .ts-line { fill:none; stroke:#1d2430; stroke-width:4; } .ts-line.thin { stroke-width:2.5; }
 .ts-box { fill:#fff; stroke:#1d2430; stroke-width:3; } .ts-dot { fill:#1d2430; }
 .ts-t { font-size:22px; font-weight:700; fill:#1d2430; text-anchor:middle; } .ts-t.small { font-size:19px; text-anchor:start; } .ts-t.small.mid { text-anchor:middle; }
