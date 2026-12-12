@@ -211,7 +211,7 @@ export const PICS = {
 // ほかの呼び方（文の中でこの名前が出たら、右の絵を出す）
 const ALIAS = { 'ブレーカー': '配線用遮断器', 'サーマルリレー': '熱動継電器', 'メガー': '絶縁抵抗計', 'アーステスタ': '接地抵抗計', '回路計': 'テスター', 'ほたるスイッチ': '位置表示灯内蔵スイッチ', 'PAS': '区分開閉器（PAS）', '区分開閉器': '区分開閉器（PAS）', 'VCB': '真空遮断器', 'DS（': '断路器', 'SC（': '進相コンデンサ' };
 // 絵とちがう物（名前の一部が同じでも絵を出さない）
-const SKIP = ['高圧検電器'];
+const SKIP = ['高圧検電器', '漏電ブレーカー', '漏電遮断器'];
 const KEYS = [...Object.keys(PICS), ...Object.keys(ALIAS), ...SKIP].sort((a, b) => b.length - a.length);
 export function picsIn(text) {
   const found = []; let rest = text;
