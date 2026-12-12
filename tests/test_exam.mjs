@@ -35,7 +35,8 @@ for (let k = 0; k < 3000; k++) {
   if (c.choices[c.answer] !== c.text.match(/電線 (\d) 本/)[1] + '本用') fail('connector', c);
 }
 for (let k = 0; k < 2000; k++) {
-  const a = INSPECT.insul(); n++; const want = a.text.includes('400V') ? '0.4 MΩ' : a.text.includes('三相3線式 200V') ? '0.2 MΩ' : '0.1 MΩ';
+  const a = INSPECT.insul(); n++; const want = a.text.includes('漏えい電流') ? '1 mA' : a.text.includes('決められている回路は') ? (a.text.includes('0.4 MΩ') ? '三相4線式 400V の回路' : '三相3線式 200V の電動機回路') : a.text.includes('400V') ? '0.4 MΩ' : a.text.includes('三相3線式 200V') ? '0.2 MΩ' : '0.1 MΩ';
+  if (new Set(a.choices).size !== 4) fail('insul4', a);
   if (a.choices[a.answer] !== want) fail('insul', a);
   const e = INSPECT.earth(); n++;
   const elb = e.text.includes('0.5 秒以内') && !e.text.includes('施設していない');
@@ -58,7 +59,7 @@ for (let k = 0; k < 3000; k++) {
   if (Math.abs(parseFloat(l.choices[l.answer]) - 2 * li * li * lr) > 1e-9) fail('loss', l);
 }
 // 法令：答えの文がどの問題でも正しい組か（問題文→正解の対応を別に書いて照らす）
-const LAWANS = { '第二種電気工事士に、定期講習': 'ない', '特定電気用品以外の電気用品に付ける表示の記号': '丸（○）', '住所が変わった': '手続きはいらない', '作業をしてよいのは': '一般用電気工作物', '書換えを申請する先': '交付した都道府県知事', '免状は。': '携帯して', '定期講習': '5年以内', '表示の記号': 'ひし形', '電気用品は。': 'PSEなどの表示', '付けることができる': '届出をして', '何V以下': '600V以下', '小出力発電設備': '10kW未満' };
+const LAWANS = { '再交付を申請できる': 'なくした', '店で売ることは': '禁止', 'になったものは': '10kW以上50kW未満', '第二種電気工事士に、定期講習': 'ない', '特定電気用品以外の電気用品に付ける表示の記号': '丸（○）', '住所が変わった': '手続きはいらない', '作業をしてよいのは': '一般用電気工作物', '書換えを申請する先': '交付した都道府県知事', '免状は。': '携帯して', '定期講習': '5年以内', '表示の記号': 'ひし形', '電気用品は。': 'PSEなどの表示', '付けることができる': '届出をして', '何V以下': '600V以下', '小出力発電設備': '10kW未満' };
 for (let k = 0; k < 3000; k++) for (const t of ['license', 'pse', 'kosaku']) {
   const p = LAW[t](); n++; const key = Object.keys(LAWANS).find(x => p.text.includes(x));
   if (!key || !p.choices[p.answer].includes(LAWANS[key]) || new Set(p.choices).size !== 4) fail('law', p);
