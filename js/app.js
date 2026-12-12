@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-34';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-34';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-34';
-import { createBoard } from './board.js?v=2026.12.11-34';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-34';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-34';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-35';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-35';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-35';
+import { createBoard } from './board.js?v=2026.12.11-35';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-35';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-35';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-34';
+const APP_VERSION = '2026.12.11-35';
 const FUTURE = [];
 
 let save = load();
@@ -813,6 +813,8 @@ function test(n) {
 
 // ---------- ことば ----------
 // ことば：章ごとにまとめ、さがせるように。絵のあることばには「🖼 絵」
+// ことばのよみ（漢字のことばを、ひらがなでもさがせるように）
+const YOMI = { '輪（回路）': 'わ かいろ', '端子': 'たんし', 'ショート（短絡）': 'たんらく', '1本道（直列）': 'いっぽんみち ちょくれつ', '分かれ道（並列）': 'わかれみち へいれつ', '黒（非接地側）': 'くろ ひせっちがわ', '白（接地側）': 'しろ せっちがわ', '帰り線': 'かえりせん', '中心側': 'ちゅうしんがわ', '単線図': 'たんせんず', '複線図': 'ふくせんず', '3路スイッチ': 'さんろ', '渡り線': 'わたりせん', '4路スイッチ': 'よんろ', '分電盤': 'ぶんでんばん', '主幹': 'しゅかん', '漏電遮断器': 'ろうでんしゃだんき ろうでんぶれーかー', '回路': 'かいろ', '電流（A）': 'でんりゅう', '電力（W）': 'でんりょく', '電圧（V）': 'でんあつ', '検電器': 'けんでんき', '導通': 'どうつう', '故障診断': 'こしょうしんだん', '主任電気工事士': 'しゅにんでんきこうじし', '軽微な工事': 'けいびなこうじ', '電気工事業': 'でんきこうじぎょう', '電気工事士': 'でんきこうじし', '一般用電気工作物': 'いっぱんようでんきこうさくぶつ', '許容電流': 'きょようでんりゅう', '電圧降下': 'でんあつこうか', '絶縁抵抗': 'ぜつえんていこう', '接地工事': 'せっちこうじ', '自己保持': 'じこほじ', '差込形コネクタ': 'さしこみがた' };
 const WORD_GROUPS = [['第1〜2章　電気の輪とスイッチ', ['輪（回路）', '端子', 'ショート（短絡）', 'スイッチ', '1本道（直列）', '分かれ道（並列）']],
   ['第3章　家の電気', ['100V', '黒（非接地側）', '白（接地側）', '帰り線', '受金（うけがね）', '中心側', 'W']],
   ['第4〜5章　部屋の配線と3路スイッチ', ['ジョイントボックス', '単線図', '複線図', '3路スイッチ', '渡り線', '4路スイッチ']],
@@ -829,7 +831,7 @@ function words() {
     const q = kana(input.value.trim()); list.innerHTML = '';
     let n = 0;
     groups.forEach(([g, names]) => {
-      const ws = names.map(nm => WORDS.find(w => w[0] === nm)).filter(Boolean).filter(w => !q || kana(w[0] + w[1]).includes(q));
+      const ws = names.map(nm => WORDS.find(w => w[0] === nm)).filter(Boolean).filter(w => !q || kana(w[0] + w[1] + (YOMI[w[0]] || '')).includes(q));
       if (!ws.length) return; n += ws.length;
       list.append(h('h3', { cls: 'road-h' }, g), h('dl', { cls: 'words' }, ws.map(item)));
     });
@@ -843,4 +845,4 @@ function words() {
 title();
 
 // 点検用（画面を直接開くため。ふだんの動きには関係しない）
-window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen, diagFor };
+window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen, diagFor, words };

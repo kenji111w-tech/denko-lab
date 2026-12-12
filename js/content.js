@@ -1,6 +1,6 @@
 // 体験ページ（見てさわる）と、ことば（用語集）
-import { staticGroups, check } from './sim.js?v=2026.12.11-34';
-import { box3Solution, PANEL, panelParts, roomProb } from './gen.js?v=2026.12.11-34';
+import { staticGroups, check } from './sim.js?v=2026.12.11-35';
+import { box3Solution, PANEL, panelParts, roomProb } from './gen.js?v=2026.12.11-35';
 const fx = (a, b, color) => ({ id: 'f' + a + b, a, b, color, fixed: true });
 const mv = (a, b, color) => ({ id: 'm' + a + b, a, b, color });
 
