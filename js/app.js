@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-48';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-48';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-48';
-import { createBoard } from './board.js?v=2026.12.11-48';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-48';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-48';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-49';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-49';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-49';
+import { createBoard } from './board.js?v=2026.12.11-49';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-49';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-49';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-48';
+const APP_VERSION = '2026.12.11-49';
 const FUTURE = [];
 
 let save = load();
@@ -835,7 +835,7 @@ const WORD_GROUPS = [['第1〜2章　電気の輪とスイッチ', ['輪（回�
   ['第8〜9章　測る道具と故障診断', ['電圧（V）', '検電器', 'テスター', '導通', '故障診断', '🔍症状からさがす']],
   ['電気工事士への道', ['電気工事士', '一般用電気工作物', 'リングスリーブ', '差込形コネクタ', '許容電流', '電圧降下', '絶縁抵抗', '接地工事', 'PSEマーク', '電気工事業', '主任電気工事士', '軽微な工事', '自己保持']]];
 function words() {
-  const input = h('input', { type: 'search', cls: 'search-in', placeholder: '例：ショート、白、ブレーカー', 'aria-label': 'ことばをさがす' });
+  const input = h('input', { type: 'search', cls: 'search-in', placeholder: '例：ショート、ブレーカー', 'aria-label': 'ことばをさがす' });
   const list = h('div', {});
   const used = new Set(WORD_GROUPS.flatMap(g => g[1]));
   const groups = WORD_GROUPS.concat(WORDS.some(w => !used.has(w[0])) ? [['そのほか', WORDS.filter(w => !used.has(w[0])).map(w => w[0])]] : []);
@@ -848,7 +848,7 @@ function words() {
       if (!ws.length) return; n += ws.length;
       list.append(h('h3', { cls: 'road-h' }, g), h('dl', { cls: 'words' }, ws.map(item)));
     });
-    if (!n) list.append(h('p', { cls: 'guide' }, '見つかりませんでした。ことばを短くしてみよう。'));
+    if (!n) list.append(h('p', { cls: 'guide' }, '見つかりませんでした。ことばを短くしてみよう（ひらがなでもさがせます）。'));
   };
   input.addEventListener('input', run);
   screen('ことば', title, h('p', { cls: 'guide' }, 'アプリに出てくることばの意味です。文の中の点線のことばをタップしても、ここと同じ説明が出ます。'), h('div', { cls: 'search-box' }, h('span', { 'aria-hidden': 'true' }, '🔍'), input), list);
