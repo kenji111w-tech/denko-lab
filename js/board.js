@@ -1,5 +1,5 @@
 // 盤面（配線する所）の表示と操作
-import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js?v=2026.12.11-42';
+import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js?v=2026.12.11-43';
 
 const NS = 'http://www.w3.org/2000/svg';
 const VW = 360;
@@ -115,6 +115,7 @@ export function createBoard(host, prob, opt = {}) {
     st.wires.forEach(w => {
       const key = [w.a, w.b].sort().join('|'); const k = seen[key] = (seen[key] ?? -1) + 1;
       const d = wirePath(w, k), g = E('g', { class: 'wire' + (w.fixed ? ' fixed' : '') + (st.selWire === w.id ? ' sel' : '') + ((st.marks && st.marks.wires.includes(w.id)) || hot.includes(w.id) ? ' bad' : ''), 'data-wire': w.id }, gW);
+      E('path', { d, class: 'w-grab' }, g); // 見えない、押せる幅（約44px）
       E('path', { d, class: 'w-hit' }, g);
       if (w.color === 'w') E('path', { d, class: 'w-edge' }, g);
       E('path', { d, class: 'w-core', stroke: WCOLOR[w.color || 'n'] }, g);

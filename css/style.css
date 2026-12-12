@@ -78,6 +78,7 @@ main { padding:12px 14px; }
 /* 盤面 */
 .board { width:100%; height:auto; display:block; }
 .bd-bg { fill:#f7f3e8; stroke:#d8cfb8; stroke-width:2; }
+.w-grab { fill:none; stroke:transparent; stroke-width:48; cursor:pointer; }
 .w-hit { fill:none; stroke:transparent; stroke-width:24; cursor:pointer; }
 .w-edge { fill:none; stroke:#7a7a7a; stroke-width:9; stroke-linecap:round; }
 .w-core { fill:none; stroke-width:6; stroke-linecap:round; }
