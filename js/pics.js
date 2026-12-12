@@ -161,6 +161,12 @@ export const PICS = {
     svg: W(`<rect x="80" y="10" width="80" height="130" rx="8" fill="#f6f8fa" ${LINE}/><rect x="104" y="50" width="32" height="50" rx="4" fill="#e9eef3" ${LINE}/><rect x="110" y="54" width="20" height="24" rx="3" fill="${DARK}"/>
       <text x="120" y="40" font-size="11" text-anchor="middle">入</text><text x="120" y="118" font-size="11" text-anchor="middle">切</text><text x="120" y="134" font-size="10" text-anchor="middle">20A</text>`)
   },
+  '漏電遮断器': {
+    note: '分電盤の中の箱（漏電ブレーカー）。家の配線や電気製品が漏電したとき、それを感知して自動で電気を切る。つまみ（入・切）と、動きを確かめるためのテスト用のボタン（テスト装置）が付いている。',
+    svg: W(`<rect x="56" y="10" width="128" height="130" rx="8" fill="#f6f8fa" ${LINE}/><rect x="80" y="50" width="32" height="50" rx="4" fill="#e9eef3" ${LINE}/><rect x="86" y="54" width="20" height="24" rx="3" fill="${DARK}"/>
+      <text x="96" y="40" font-size="11" text-anchor="middle">入</text><text x="96" y="118" font-size="11" text-anchor="middle">切</text>
+      <circle cx="152" cy="66" r="11" fill="#e9eef3" ${LINE}/><circle cx="152" cy="66" r="5" fill="${METAL}"/><text x="152" y="94" font-size="10" text-anchor="middle">テスト</text>`)
+  },
   '3路スイッチ': {
     note: '見た目はふつうのスイッチと同じだが、裏の端子が3つ（0・1・3）ある。2か所で同じ電灯を点けたり消したりするときに使う。',
     svg: W(`<rect x="30" y="20" width="80" height="110" rx="8" fill="#f4f4f0" ${LINE}/><rect x="48" y="40" width="44" height="70" rx="5" fill="#fff" ${LINE}/><path d="M48 75 L92 75" stroke="#ccc"/><text x="70" y="148" font-size="10" text-anchor="middle">表</text>
@@ -209,9 +215,9 @@ export const PICS = {
 };
 // 文の中にある名前（長いものを先に）を見つける。「呼び線挿入器」の中の「呼び線」などは数えない
 // ほかの呼び方（文の中でこの名前が出たら、右の絵を出す）
-const ALIAS = { 'ブレーカー': '配線用遮断器', 'サーマルリレー': '熱動継電器', 'メガー': '絶縁抵抗計', 'アーステスタ': '接地抵抗計', '回路計': 'テスター', 'ほたるスイッチ': '位置表示灯内蔵スイッチ', 'PAS': '区分開閉器（PAS）', '区分開閉器': '区分開閉器（PAS）', 'VCB': '真空遮断器', 'DS（': '断路器', 'SC（': '進相コンデンサ' };
+const ALIAS = { '漏電ブレーカー': '漏電遮断器', 'ブレーカー': '配線用遮断器', 'サーマルリレー': '熱動継電器', 'メガー': '絶縁抵抗計', 'アーステスタ': '接地抵抗計', '回路計': 'テスター', 'ほたるスイッチ': '位置表示灯内蔵スイッチ', 'PAS': '区分開閉器（PAS）', '区分開閉器': '区分開閉器（PAS）', 'VCB': '真空遮断器', 'DS（': '断路器', 'SC（': '進相コンデンサ' };
 // 絵とちがう物（名前の一部が同じでも絵を出さない）
-const SKIP = ['高圧検電器', '漏電ブレーカー', '漏電遮断器'];
+const SKIP = ['高圧検電器'];
 const KEYS = [...Object.keys(PICS), ...Object.keys(ALIAS), ...SKIP].sort((a, b) => b.length - a.length);
 export function picsIn(text) {
   const found = []; let rest = text;
