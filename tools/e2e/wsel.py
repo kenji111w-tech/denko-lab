@@ -7,7 +7,7 @@ with sync_playwright() as p:
     br=p.chromium.launch(); pg=br.new_page(viewport={'width':360,'height':740}); errs=[]
     pg.on('pageerror',lambda e:errs.append(str(e)))
     pg.goto('http://localhost:8770/'); pg.wait_for_timeout(200)
-    tot=ok=0
+    tot=ok=over=0
     for n in [3,4,5,6,7]:
         for i in range(6):
             try: pg.evaluate(f"__dbg.practice({n},{i})"); pg.wait_for_timeout(80)
@@ -29,7 +29,11 @@ with sync_playwright() as p:
                     sel=pg.evaluate("()=>{const g=document.querySelector('.wire.sel');return g?g.dataset.wire:null}")
                     tot+=1
                     if sel==wid: ok+=1
-                    elif sel is None: pass
-                    else: print('wrong',n,i,wid,sel,f)
+                    elif sel is None: print('none',n,i,wid,f)
+                    else:
+                        # ほかの線との距離（重なっているなら、どちらが選ばれても見分けられない）
+                        d=pg.evaluate("""([id,o,f])=>{const P=i=>document.querySelector(`[data-wire="${i}"] .w-core`);const a=P(id).getPointAtLength(P(id).getTotalLength()*f);let m=1e9;const q=P(o),L=q.getTotalLength();for(let s=0;s<=L;s+=1){const b=q.getPointAtLength(s);m=Math.min(m,Math.hypot(a.x-b.x,a.y-b.y))}return m}""",[wid,sel,f])
+                        if d<2: over+=1
+                        else: print('wrong',n,i,wid,sel,f,'dist',round(d,1))
                     if sel: pg.mouse.click(pt[0],pt[1]); pg.wait_for_timeout(30)
-    print('taps',tot,'ok',ok,errs)
+    print('taps',tot,'ok',ok,'overlap',over,errs)
