@@ -1,4 +1,4 @@
-import { solve, check, continuity, penLit, volts } from './sim.js?v=2026.12.11-28';
+import { solve, check, continuity, penLit, volts } from './sim.js?v=2026.12.11-29';
 // 練習問題を作る（配置は毎回変わる）。各問題には、正しい配線の例（solution）がついている。
 export const SLOTS = [[100, 60], [262, 60], [100, 185], [262, 185], [100, 310], [262, 310], [100, 435], [262, 435]];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
