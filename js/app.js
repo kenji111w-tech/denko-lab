@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-26';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-26';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-26';
-import { createBoard } from './board.js?v=2026.12.11-26';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-26';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-26';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-27';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-27';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-27';
+import { createBoard } from './board.js?v=2026.12.11-27';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-27';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-27';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-26';
+const APP_VERSION = '2026.12.11-27';
 const FUTURE = [];
 
 let save = load();
@@ -805,7 +805,8 @@ function test(n) {
     });
     screen(`第${n}章 確認テスト`, () => chapter(n), h('div', { cls: 'result ' + (pass ? 'ok' : 'ng') }, h('p', { cls: 'score' }, `${score} / ${names.length}`), h('p', {}, pass ? (n < CHAPTERS.length ? '合格！ 次の章が開きました。' : '合格！ 電気の学校を全部終えました。おめでとう！') : 'あと少し。練習してから、もう一度ためそう。')),
       ...(rec.some(r => !r.ok) ? [h('p', { cls: 'small' }, 'ふりかえり（まちがえた問題は、そのときの説明つき）')] : []), ...review,
-      h('div', { cls: 'actions' }, h('button', { cls: 'btn', on: { click: () => practice(n, 0, null) } }, '練習する'), h('button', { cls: 'btn primary', on: { click: map } }, '章の地図へ')));
+      pass && n < CHAPTERS.length ? h('button', { cls: 'step next-up', on: { click: () => chapter(n + 1) } }, h('span', { cls: 'next-label' }, '▶ つぎの章へ'), h('b', {}, `第${n + 1}章 ${CHAPTERS[n].title}`), h('small', {}, cs(n + 1).lesson ? '練習と確認テストへ' : '見てさわるから始めよう')) : null,
+      h('div', { cls: 'actions' }, h('button', { cls: 'btn', on: { click: () => practice(n, 0, null) } }, '練習する'), h('button', { cls: 'btn' + (pass && n < CHAPTERS.length ? '' : ' primary'), on: { click: map } }, '章の地図へ')));
   };
   one();
 }
