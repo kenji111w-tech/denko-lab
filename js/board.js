@@ -1,5 +1,5 @@
 // 盤面（配線する所）の表示と操作
-import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js?v=2026.12.11-33';
+import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js?v=2026.12.11-34';
 
 const NS = 'http://www.w3.org/2000/svg';
 const VW = 360;
