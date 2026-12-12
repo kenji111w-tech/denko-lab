@@ -1,4 +1,4 @@
-import { solve, check, continuity, penLit, volts } from './sim.js?v=2026.12.11-20';
+import { solve, check, continuity, penLit, volts } from './sim.js?v=2026.12.11-21';
 // 練習問題を作る（配置は毎回変わる）。各問題には、正しい配線の例（solution）がついている。
 export const SLOTS = [[100, 60], [262, 60], [100, 185], [262, 185], [100, 310], [262, 310], [100, 435], [262, 435]];
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.random() * (i + 1) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -563,7 +563,7 @@ export const SYMPTOMS = [
     faults: ['sw3'] }
 ];
 const FAULT_SYM = { bulb: 'lampDead', black: 'lampDead', ret: 'lampDead', white: 'lampDead', sw: 'lampDead', jb: 'lampDead', outK: 'outletDead', outW: 'outletDead', trip: 'roomDead', swWhite: 'penOnOff', sw3: 'threeWay' };
-const FIX = { bulb: '電球を新しいものに替えます。', trip: '使いすぎの器具をへらす（別の回路のコンセントへ分ける）。それからブレーカーを入れなおします。', black: 'ブレーカーを切り、検電器で電気が来ていないことを確かめてから、黒の線をつなぎなおします。',
+const FIX = { bulb: 'スイッチを切ってから、電球を新しいものに替えます。', trip: '使いすぎの器具をへらす（別の回路のコンセントへ分ける）。それからブレーカーを入れなおします。', black: 'ブレーカーを切り、検電器で電気が来ていないことを確かめてから、黒の線をつなぎなおします。',
   ret: 'ブレーカーを切ってから、帰り線をつなぎなおします。', white: 'ブレーカーを切ってから、白の線をつなぎなおします。', sw: 'ブレーカーを切ってから、スイッチを新しいものに替えます。',
   outK: 'ブレーカーを切ってから、コンセントへの黒の線をつなぎなおします。', outW: 'ブレーカーを切ってから、コンセントへの白の線をつなぎなおします。',
   swWhite: 'ブレーカーを切ってから、スイッチを黒の側に、電灯のWに白が来るようにつなぎなおします。', jb: 'ブレーカーを切ってから、ボックスのつなぎ目を、決まった部品（差込形コネクタやリングスリーブ）でつなぎなおします。',
