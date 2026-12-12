@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-46';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-46';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-46';
-import { createBoard } from './board.js?v=2026.12.11-46';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-46';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-46';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-47';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-47';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-47';
+import { createBoard } from './board.js?v=2026.12.11-47';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-47';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-47';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-46';
+const APP_VERSION = '2026.12.11-47';
 const FUTURE = [];
 
 let save = load();
@@ -850,4 +850,4 @@ function words() {
 title();
 
 // 点検用（画面を直接開くため。ふだんの動きには関係しない）
-window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen, diagFor, words };
+window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen, diagFor, words, reviewScreen, roadMap };
