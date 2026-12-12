@@ -1,6 +1,6 @@
 // 体験ページ（見てさわる）と、ことば（用語集）
-import { staticGroups, check } from './sim.js?v=2026.12.11-50';
-import { box3Solution, PANEL, panelParts, roomProb } from './gen.js?v=2026.12.11-50';
+import { staticGroups, check } from './sim.js?v=2026.12.11-51';
+import { box3Solution, PANEL, panelParts, roomProb } from './gen.js?v=2026.12.11-51';
 const fx = (a, b, color) => ({ id: 'f' + a + b, a, b, color, fixed: true });
 const mv = (a, b, color) => ({ id: 'm' + a + b, a, b, color });
 
@@ -158,7 +158,7 @@ LESSONS[8] = [
   { text: '【検電器】は、当てた所に電気が来ているかを、光と音で教えてくれます。コンセントの2つの端子に、1つずつ当ててみよう（端子をタップ）。',
     parts: P8(), wires: W8, panel: PANEL, meter: ['pen'],
     goal: (r, st, log) => log.some(x => x.mode === 'pen' && x.lit) && log.some(x => x.mode === 'pen' && !x.lit && ['O1.W', 'R1.W', 'B1.No'].includes(x.a)),
-    done: '黒の側では光り、W（白＝接地側）では光りません。白は大地と同じ0Vだからです。検電器で、黒と白を見分けられます。' },
+    done: '黒の側では光り、W（白＝接地側）では光りません。白（接地側）は、大地との間の電圧がほぼ0Vだからです。検電器で、黒と白を見分けられます。' },
   { text: '【テスター】の電圧の測り方：赤い棒と黒い棒を2つの端子に当てると、その間の電圧がわかります。コンセントの2つの端子の間を測ろう（赤→黒の順にタップ）。',
     parts: P8(), wires: W8, panel: PANEL, meter: ['volt'],
     goal: (r, st, log) => log.some(x => x.mode === 'volt' && pair(x, 'O1.L', 'O1.W') && x.v === 100), done: '約100V。家のコンセントの電圧です。' },
