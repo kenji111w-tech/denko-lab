@@ -1,5 +1,5 @@
 // 盤面（配線する所）の表示と操作
-import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js?v=2026.12.11-49';
+import { PARTS, solve, tid, shortPath, tripBreaker } from './sim.js?v=2026.12.11-50';
 
 const NS = 'http://www.w3.org/2000/svg';
 const VW = 360;
@@ -93,7 +93,7 @@ export function createBoard(host, prob, opt = {}) {
       stillShort = solve(st.parts, st.wires, s2).short;
       if (stillShort) hot = shortPath(st.parts, st.wires, s2);
     }
-    svg.innerHTML = '';
+    svg.innerHTML = ''; svg.setAttribute('viewBox', `0 0 ${VW} ${VH}`);
     E('rect', { x: 0, y: 0, width: VW, height: VH, rx: 14, class: 'bd-bg' }, svg);
     if (prob.panel) { const q = prob.panel; E('rect', { x: q.x, y: q.y, width: q.w, height: q.h, rx: 12, class: 'panel-body' }, svg); E('text', { x: q.x + 12, y: q.y + 22, class: 'panel-t' }, svg).textContent = '分電盤';
       // 電源からブレーカーへの母線（中でつながっている黒と白）
@@ -158,7 +158,9 @@ export function createBoard(host, prob, opt = {}) {
     });
     if (r.short) {
       const src = st.parts.find(p => PARTS[p.type].src);
-      const bh = st.editable ? 64 : 44, by = VH - bh - 8;
+      // 帯が部品や端子に重ならないように、分電盤のとき以外は盤面を下にのばして、その下に出す
+      const bh = st.editable ? 64 : 44, by = prob.panel ? VH - bh - 8 : VH;
+      if (!prob.panel) svg.setAttribute('viewBox', `0 0 ${VW} ${VH + bh + 8}`);
       E('rect', { x: 8, y: by, width: VW - 16, height: bh, rx: 10, class: 'short-bar' }, svg);
       E('text', { x: VW / 2, y: by + 28, class: 'short-txt' }, svg).textContent = src.type === 'ac' ? 'ショート！ ブレーカーが落ちました' : 'ショート！ 電池が熱くなっています';
       if (st.editable) E('text', { x: VW / 2, y: by + 50, class: 'short-sub' }, svg).textContent = '近道の線をタップして、はずそう';
