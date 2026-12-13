@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-56';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-56';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-56';
-import { createBoard } from './board.js?v=2026.12.11-56';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-56';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-56';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-57';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-57';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-57';
+import { createBoard } from './board.js?v=2026.12.11-57';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-57';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-57';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-56';
+const APP_VERSION = '2026.12.11-57';
 const FUTURE = [];
 
 let save = load();
@@ -113,6 +113,8 @@ function title() {
     h('button', { cls: 'btn primary big', on: { click: map } }, started ? 'つづきから' : 'はじめる'),
     h('button', { cls: 'btn', on: { click: () => search('', title) } }, '🔍 症状からさがす'),
     h('button', { cls: 'btn', on: { click: words } }, 'ことば（用語）'),
+    h('button', { cls: 'btn', on: { click: () => summaries(title) } }, '📚 まとめ読み'),
+    h('button', { cls: 'btn', on: { click: () => lastMinute(title) } }, '⏰ 試験直前'),
     h('button', { cls: 'btn', on: { click: () => roadMap(title) } }, '🎓 電気工事士への道'),
     h('button', { cls: 'btn', on: { click: () => { save.big = !save.big; store(); applySize(); title(); } } }, '文字の大きさ：' + (save.big ? '大きい' : 'ふつう')),
     h('p', { cls: 'note' }, 'これは個人が作った学習用のアプリです。試験を行う団体やメーカーとは関係ありません。実際の電気工事は、電気工事士の資格が必要です。'),
@@ -135,7 +137,29 @@ function map() {
   const nextCard = nx ? h('button', { cls: 'step next-up', on: { click: () => chapter(nx.no) } }, h('span', { cls: 'next-label' }, '▶ つづき'), h('b', {}, `第${nx.no}章 ${nx.title}`), h('small', {}, cs(nx.no).lesson ? '練習と確認テストへ' : '見てさわるから始めよう'))
     : h('button', { cls: 'step next-up', on: { click: () => roadMap(map) } }, h('b', {}, '🎓 全部の章に合格！'), h('small', {}, '電気工事士への道で、試験の練習をしよう'));
   screen('章の地図', title, nextCard, h('p', { cls: 'guide' }, '上から順に進みます。確認テストに合格すると、次の章が開きます。'), list,
-    h('h3', { cls: 'road-h' }, '試験の練習'), h('p', { cls: 'small' }, 'もう勉強している人は、ここから試験の練習ができます。'), road);
+    h('h3', { cls: 'road-h' }, '試験の練習'), h('p', { cls: 'small' }, 'もう勉強している人は、ここから試験の練習ができます。'), road,
+    h('button', { cls: 'step', on: { click: () => summaries(map) } }, h('b', {}, '📚 まとめ読み'), h('small', {}, '全部の章のまとめを続けて読む（予習・見直しに）')),
+    h('button', { cls: 'step', on: { click: () => lastMinute(map) } }, h('b', {}, '⏰ 試験直前'), h('small', {}, 'おぼえる公式・おぼえる表を1つの画面に')));
+}
+
+// ---------- 📚 まとめ読み（全部の章のまとめを続けて読む。章の合格に関係なく読める） ----------
+function summaries(back) {
+  const B = typeof back === 'function' ? back : map;
+  const jump = h('div', { cls: 'sum-jump' }, CHAPTERS.map(C => h('a', { href: '#sum' + C.no, on: { click: (e) => { e.preventDefault(); const t = document.getElementById('sum' + C.no); if (t) t.scrollIntoView({ behavior: 'smooth' }); } } }, String(C.no))));
+  const secs = CHAPTERS.map(C => h('section', { cls: 'sum-ch', id: 'sum' + C.no }, h('h2', {}, `第${C.no}章 ${C.title}`), h('p', { cls: 'small' }, C.sub),
+    ...(LESSONS[C.no] || []).filter(st => st.summary).map(st => h('div', { cls: 'msg memo' }, richPics(st.text))),
+    isOpen(C.no) ? h('button', { cls: 'btn toy-b', on: { click: () => chapter(C.no) } }, `第${C.no}章へ（回路をつなぐ・練習）`) : h('p', { cls: 'small' }, 'この章の回路づくり・練習は、前の章に合格すると開きます。')));
+  screen('📚 まとめ読み', B, h('p', { cls: 'guide' }, '全部の章の「まとめ」を、続けて読めます。章の合格に関係なく、予習や見直しに使えます。番号を押すと、その章へとびます。'), jump, ...secs);
+}
+
+// ---------- ⏰ 試験直前（電気工事士への道の「おぼえる公式・おぼえる表」を1つの画面に） ----------
+function lastMinute(back) {
+  const B = typeof back === 'function' ? back : map;
+  const secs = ROAD.map(S => {
+    const us = S.units.filter(U => U.memo);
+    return us.length ? h('section', { cls: 'sum-ch' }, h('h2', {}, S.title), ...us.map(U => h('div', { cls: 'msg memo' }, h('div', { cls: 'sum-t' }, U.title), richPics(U.memo === 'FORMULAS' ? FORMULAS : U.memo)))) : null;
+  });
+  screen('⏰ 試験直前', B, h('p', { cls: 'guide' }, '「電気工事士への道」の単元にある「おぼえる公式」「おぼえる表」を、1つの画面に集めました。試験の前の見直しに使えます。'), ...secs.filter(Boolean));
 }
 
 // ---------- 電気工事士への道（試験の練習） ----------
@@ -862,4 +886,4 @@ function words() {
 title();
 
 // 点検用（画面を直接開くため。ふだんの動きには関係しない）
-window.__dbg = { lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen, diagFor, words, reviewScreen, roadMap };
+window.__dbg = { summaries, lastMinute, lesson, chapter, roadUnit, practice, ROAD, LESSONS, CHAPTERS, problemView, screen, diagFor, words, reviewScreen, roadMap };
