@@ -1,6 +1,6 @@
 // 体験ページ（見てさわる）と、ことば（用語集）
-import { staticGroups, check } from './sim.js?v=2026.12.11-55';
-import { box3Solution, PANEL, panelParts, roomProb } from './gen.js?v=2026.12.11-55';
+import { staticGroups, check } from './sim.js?v=2026.12.11-56';
+import { box3Solution, PANEL, panelParts, roomProb } from './gen.js?v=2026.12.11-56';
 const fx = (a, b, color) => ({ id: 'f' + a + b, a, b, color, fixed: true });
 const mv = (a, b, color) => ({ id: 'm' + a + b, a, b, color });
 
@@ -55,7 +55,7 @@ export const LESSONS = {
     { text: '電灯の【受金】（電球の口金にふれる、ねじの金具）の端子「【W】」には、決まりで白をつなぎます。もう1つの端子は、電球の底のまん中にふれる金具につながる【中心側】。ここには、スイッチから来る帰り線をつなぎます。',
       parts: [{ id: 'A', type: 'ac', x: 95, y: 70 }, { id: 's1', type: 'switch', x: 265, y: 190, name: 'スイッチ（イ）' }, { id: 'R1', type: 'lamp', x: 120, y: 300, name: '電灯（イ）' }],
       wires: [fx('A.L', 's1.a', 'k'), fx('s1.b', 'R1.C', 'r'), fx('A.N', 'R1.W', 'w')], showLive: true },
-    { text: 'まとめ（家の電気の決まり）\n① スイッチは黒の側に入れる\n② 電灯の受金（W）とコンセントのWには白。電灯の中心側には帰り線\n③ 白い電線は、もどる側にだけ使う（このアプリの約束。迷わないため）\n④ 黒と白を直接つなぐとショート（ブレーカーが落ちる）', summary: true }
+    { text: 'まとめ（家の電気の決まり）\n① スイッチは黒の側に入れる\n② 電灯の受金（W）とコンセントのWには白。電灯の中心側には帰り線。コンセントのWは、2つの穴の長い方（左側）\n③ 白い電線は、もどる側にだけ使う（このアプリの約束。迷わないため）\n④ 黒と白を直接つなぐとショート（ブレーカーが落ちる）', summary: true }
   ]
 };
 
