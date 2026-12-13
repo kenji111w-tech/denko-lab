@@ -1,4 +1,4 @@
-:root { --ink:#1d2430; --sub:#4a5566; --bg:#eef1f5; --card:#ffffff; --line:#cdd5df; --pri:#1f5fae; --pri-d:#174a88; --ok:#1d8a4c; --ng:#c2382c; --hint:#8a6a00; font-size:18px; }
+:root { --ink:#1d2430; --sub:#4a5566; --bg:#eef1f5; --card:#ffffff; --line:#cdd5df; --pri:#1f5fae; --pri-d:#174a88; --ok:#17773f; /* 2026-12-13 文字の見やすさ（コントラスト4.5以上）のため少し濃く */ --ng:#c2382c; --hint:#8a6a00; font-size:18px; }
 html.big { font-size:21px; }
 * { box-sizing:border-box; }
 body { margin:0; background:var(--bg); color:var(--ink); font-family:-apple-system,"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP",sans-serif; line-height:1.7; -webkit-text-size-adjust:100%; }
@@ -121,7 +121,7 @@ main { padding:12px 14px; }
 .short-bar { fill:#e0332a; } .short-txt { fill:#fff; font-size:16px; text-anchor:middle; font-weight:700; }
 .wirebar span { font-size:.85rem; line-height:1.4; }
 
-.btn.go { background:#e8770e; border-color:#e8770e; color:#fff; animation:go 1.6s ease-in-out infinite; }
+.btn.go { background:#b8520a; border-color:#b8520a; /* 白い文字が読みやすい濃さ */ color:#fff; animation:go 1.6s ease-in-out infinite; }
 .btn.go:active { background:#c96200; }
 @keyframes go { 0%,100% { box-shadow:0 0 0 0 rgba(232,119,14,.55); } 50% { box-shadow:0 0 0 8px rgba(232,119,14,0); } }
 @media (prefers-reduced-motion: reduce) { .btn.go { animation:none; } }
