@@ -3,7 +3,7 @@
 import subprocess, re, sys, os, time
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(os.path.dirname(HERE))
-subprocess.run(['bash', os.path.join(HERE, 'serve.sh')]); time.sleep(1)
+subprocess.run(['bash', os.path.join(HERE, 'serve.sh')], stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True); time.sleep(1)  # サーバーが出力の口をにぎったままにならないように
 U = 'http://127.0.0.1:8770/'
 TESTS = [  # （名前, コマンド, 制限時間[秒]）
   ('play   章を通して遊ぶ', ['python3', 'tools/e2e/play.py'], 600),
