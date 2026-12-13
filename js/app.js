@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-52';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-52';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-52';
-import { createBoard } from './board.js?v=2026.12.11-52';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-52';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-52';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-53';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-53';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-53';
+import { createBoard } from './board.js?v=2026.12.11-53';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-53';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-53';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-52';
+const APP_VERSION = '2026.12.11-53';
 const FUTURE = [];
 
 let save = load();
@@ -91,6 +91,7 @@ function richPics(text) {
   return frag;
 }
 function screen(title, back, ...body) {
+  onTitle(false);
   document.querySelectorAll('.overlay').forEach(o => o.remove()); // 画面を移るとき、ことばの窓を閉じる
   app.innerHTML = '';
   const head = h('header', { cls: 'top' }, back ? h('button', { cls: 'back', 'aria-label': 'もどる', on: { click: back } }, '‹ もどる') : h('span'), h('h1', {}, title), h('span'));
@@ -99,7 +100,10 @@ function screen(title, back, ...body) {
 }
 
 // ---------- タイトル ----------
+// キュッポ工房の帯（kyuppo-brand.js が #other-games-slot に入れる）は最初の画面だけに出す。ほかの画面では帯をかくし、右下の刻印も消す（data-kyuppo-play）
+function onTitle(on) { document.body.classList.toggle('on-title', on); if (on) app.removeAttribute('data-kyuppo-play'); else app.setAttribute('data-kyuppo-play', ''); }
 function title() {
+  onTitle(true);
   app.innerHTML = '';
   const started = Object.keys(save.chap).length > 0;
   app.append(h('div', { cls: 'title' },
