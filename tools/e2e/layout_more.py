@@ -13,7 +13,7 @@ async def main():
       r=await pg.evaluate(CHK)
       if r['sw']>390 or r['o']: bad.append((t,r))
     await pg.click('text=🔍 症状からさがす'); await pg.wait_for_timeout(200); await chk('search')
-    for q in ['電灯 つかない','焦げたにおい','ブレーカー 落ちた','zzz']:
+    for q in ['電灯 つかない','焦げたにおい','ブレーカー 落ちた','zzz','電気代が高い','インターホンが鳴らない','延長コードが溶けた','部屋の電気が全部消えた']:
       await pg.locator('main input').fill(q); await pg.wait_for_timeout(200); await chk('s'+q)
       if q=='焦げたにおい': await pg.screenshot(path='/tmp/F_danger.png',full_page=True)
     await pg.locator('main input').fill('電灯 つかない'); await pg.wait_for_timeout(200)
