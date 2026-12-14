@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-58';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-58';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-58';
-import { createBoard } from './board.js?v=2026.12.11-58';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-58';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-58';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-59';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-59';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-59';
+import { createBoard } from './board.js?v=2026.12.11-59';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-59';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-59';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-58';
+const APP_VERSION = '2026.12.11-59';
 const FUTURE = [];
 
 let save = load();
@@ -570,7 +570,8 @@ function search(q, back) {
     if (v && DANGER.some(w => kana(v).includes(kana(w)))) res.append(h('div', { cls: 'feedback ng danger-note' }, h('b', {}, '⚠ 危ないサインです'),
       h('p', {}, '焦げたにおい・煙・火花・コンセントや器具が熱い・さわるとビリッとする、などは火事や感電のおそれがあります。すぐに使うのをやめ、差込プラグを抜いて、専門の業者（電気工事店など）に点検してもらいましょう。自分で分解したり直したりしないでください（素人の修理で発火した例があります）。'),
       h('p', { cls: 'small' }, 'このアプリの症状さがしは、練習用です。')));
-    if (v && !hits.length) res.append(h('p', { cls: 'guide' }, '見つかりませんでした。ことばを変えてみよう（例：「電灯 つかない」「コンセント 使えない」「ブレーカー 落ちる」）。下は登録している症状の全部です。'));
+    if (v && !hits.length) { res.append(h('div', { cls: 'sym' }, h('p', {}, '近い症状が見つかりませんでした。ことばを変えてみよう（例：「電灯 つかない」「コンセント 使えない」「ブレーカー 落ちる」）。わからないときは、むりに自分で直さず、専門の業者（電気工事店など）に相談しましょう。'),
+      h('button', { cls: 'btn', on: { click: () => { input.value = ''; run(); } } }, '症状をぜんぶ見る'))); return; }
     (hits.length ? hits : SYMPTOMS).forEach(sy => res.append(h('div', { cls: 'sym' }, h('b', {}, sy.title),
       h('p', { cls: 'small' }, 'どこを見る？（この順に）'), h('ol', {}, sy.guide.map(g => h('li', {}, g))),
       h('p', { cls: 'small' }, '考えられる原因：' + sy.faults.map(f => CAUSES[f]).join('／')),
