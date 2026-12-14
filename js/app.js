@@ -1,16 +1,16 @@
 // 画面の流れ：タイトル → 章の地図 → 体験 / 練習 / 確認テスト、ことば、設定
-import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-57';
-import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-57';
-import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-57';
-import { createBoard } from './board.js?v=2026.12.11-57';
-import { LESSONS, WORDS } from './content.js?v=2026.12.11-57';
-import { PICS, picsIn } from './pics.js?v=2026.12.11-57';
+import { ROAD, LABEL, TOPIC_NAME, examQuestion, sleeveFollow } from './exam.js?v=2026.12.11-58';
+import { CHAPTERS, nextProblem, sig as gsig, APPLIANCES, ROOMS, ROOM_KEYS, roomProb, CAUSES, SYMPTOMS, diagFor } from './gen.js?v=2026.12.11-58';
+import { check, PARTS, solve, continuity, penLit, volts } from './sim.js?v=2026.12.11-58';
+import { createBoard } from './board.js?v=2026.12.11-58';
+import { LESSONS, WORDS } from './content.js?v=2026.12.11-58';
+import { PICS, picsIn } from './pics.js?v=2026.12.11-58';
 
 const $ = (s, r = document) => r.querySelector(s);
 const app = $('#app');
 const KEY = 'denko-lab-v1';
 // 版：直すたびに更新する（iPhoneで新しい版が見えているかを確かめるため）
-const APP_VERSION = '2026.12.11-57';
+const APP_VERSION = '2026.12.11-58';
 const FUTURE = [];
 
 let save = load();
@@ -544,13 +544,17 @@ const kana = (t) => t.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g
 export function searchSymptoms(q) {
   const toks = q.split(/[\s　、,]+/).map(kana).filter(Boolean);
   if (!toks.length) return [];
-  return SYMPTOMS.map(sy => {
-    const ws = [...sy.words, sy.title].map(kana);
+  // 「電気」「部屋」のように、どの症状にも出てくる広いことばだけで当てない（ほかに当たりがないときだけ使う）
+  const GEN = ['電気', '部屋'].map(kana);
+  const score = (useGen) => SYMPTOMS.map(sy => {
+    const ws = [...sy.words, sy.title].map(kana).map(w => useGen ? w : GEN.reduce((x, g) => x === g ? '' : x, w)).filter(Boolean);
     // 入れたことばのうち、いくつに当たったか（hit）を先に、つぎに当たりの長さ（sc）でならべる（整備の学校と同じ）
     let sc = 0, hit = 0;
     toks.forEach(t => { let h = 0; ws.forEach(w => { if (w.length >= 2 && t.includes(w)) { sc += w.length; h = 1; } else if (t.length >= 2 && w.includes(t)) { sc += t.length; h = 1; } }); hit += h; });
     return { sy, sc, hit };
-  }).filter(x => x.sc > 0).sort((a, b) => b.hit - a.hit || b.sc - a.sc).map(x => x.sy);
+  }).filter(x => x.sc > 0);
+  let r = score(false); if (!r.length && toks.every(t => GEN.includes(t))) r = score(true);
+  return r.sort((a, b) => b.hit - a.hit || b.sc - a.sc).map(x => x.sy);
 }
 const DANGER = ['焦げ', 'こげ', '煙', 'けむり', '火花', 'バチバチ', '燃え', 'もえ', '熱い', 'あつい', '熱く', '溶け', '感電', 'ビリビリ', 'ビリッ', 'しびれ', '漏電', 'ろうでん', '発火', '火事'];
 // もどり先：第9章から来たら第9章、最初の画面から来たら最初の画面。練習から戻ったときは前のまま
