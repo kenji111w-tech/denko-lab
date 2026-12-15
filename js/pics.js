@@ -211,6 +211,15 @@ export const PICS = {
     note: '高圧の電圧（6,600 Vなど）を、測りやすい110 Vに下げる小さな変圧器（VT）。二次側に電圧計や継電器をつなぐ。',
     svg: W(`<rect x="76" y="50" width="88" height="80" rx="6" fill="#4f6b8a" ${LINE}/>${[100, 140].map(x => `<rect x="${x - 6}" y="20" width="12" height="30" rx="4" fill="#f4f4f0" ${LINE}/>`).join('')}
       <text x="120" y="96" font-size="11" text-anchor="middle" fill="#fff">6600/110 V</text><circle cx="100" cy="140" r="5" fill="${METAL}" ${LINE}/><circle cx="140" cy="140" r="5" fill="${METAL}" ${LINE}/>`)
+  },
+  '接地工事': {
+    note: '洗濯機のような金属の外箱を、接地線で地面の中の接地極とつなぐ。漏電したとき、電気を地面へ逃がして、人に電流が流れにくくする。300V以下の機器はD種（接地抵抗100Ω以下、0.5秒以内に切れる漏電遮断器があれば500Ω以下）。',
+    svg: W(`<path d="M0 112 L240 112" stroke="#8a6a44" stroke-width="3"/><rect x="0" y="113" width="240" height="37" fill="#e8dcc4"/>
+      <rect x="30" y="36" width="74" height="76" rx="6" fill="#eef0f2" ${LINE}/><circle cx="67" cy="78" r="20" fill="#dfe8f1" ${LINE}/><rect x="40" y="44" width="30" height="8" rx="2" fill="${METAL}"/>
+      <path d="M104 96 L150 96 L150 140" fill="none" stroke="#2f8a3a" stroke-width="4"/><rect x="144" y="118" width="12" height="30" fill="${COPPER}" ${LINE}/>
+      <text x="160" y="104" font-size="11" fill="#2f8a3a">接地線</text><text x="162" y="136" font-size="11">接地極</text>
+      <path d="M104 88 L142 88 L142 132" fill="none" stroke="#c0392b" stroke-width="2" stroke-dasharray="4 3"/><path d="M137 128 L142 138 L147 128 Z" fill="#c0392b"/><text x="112" y="74" font-size="11" fill="#c0392b">もれた電気を地面へ</text>
+      <text x="67" y="30" font-size="11" text-anchor="middle">金属の外箱</text>`)
   }
 };
 // 文の中にある名前（長いものを先に）を見つける。「呼び線挿入器」の中の「呼び線」などは数えない
